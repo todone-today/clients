@@ -117,7 +117,9 @@ class _FocusScreenState extends State<FocusScreen> {
     keep(); // stepping out keeps the time
     final e = elapsed;
     SharedPreferences.getInstance().then(
-      (p) => finished != null || e < 15000 ? p.remove(_saved) : p.setStringList(_saved, ['$e', '$counted']),
+      (p) => finished != null || e < 15000
+          ? p.remove(_saved)
+          : p.setStringList(_saved, ['$e', '$counted']),
     );
     super.dispose();
   }
@@ -193,13 +195,21 @@ class _FocusScreenState extends State<FocusScreen> {
                   const Spacer(),
                   if (finished == null && elapsed >= 1000)
                     TextButton(
-                      style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                      ),
                       onPressed: () => setState(() {
                         banked = 0;
                         counted = 0; // minutes already added stay on the task
-                        since = since == null ? null : DateTime.now().millisecondsSinceEpoch;
+                        since = since == null
+                            ? null
+                            : DateTime.now().millisecondsSinceEpoch;
                       }),
-                      child: Text('Reset', style: label(color: Fill.black).copyWith(decoration: TextDecoration.underline)),
+                      child: Text(
+                        'Reset',
+                        style: label(color: Fill.black)
+                            .copyWith(decoration: TextDecoration.underline),
+                      ),
                     ),
                   if (finished == null)
                     IconButton(

@@ -630,9 +630,15 @@ class _Search extends SearchDelegate<void> {
     final g = store.goalsList;
     final kept = [
       for (final i in store.items)
-        if ((isGoal(i) || isReward(i)) && has('${i['title']} ${i['why'] ?? ''}')) i,
+        if ((isGoal(i) || isReward(i)) &&
+            has('${i['title']} ${i['why'] ?? ''}'))
+          i,
     ];
-    for (final l in [...store.lists, if (store.ideas != null) store.ideas!, if (store.bin != null) store.bin!]) {
+    for (final l in [
+      ...store.lists,
+      if (store.ideas != null) store.ideas!,
+      if (store.bin != null) store.bin!,
+    ]) {
       for (final t in l.tasks) {
         for (final x in [t, ...subOf(t)]) {
           final text = '${x['title']} ${x['note'] ?? ''}'.toLowerCase();
@@ -654,9 +660,18 @@ class _Search extends SearchDelegate<void> {
       children: [
         for (final l in named)
           ListTile(
-            leading: Icon(listIcon(l.id, l.name, l.icon), color: listColor(l.id)),
-            title: Text(l.name.toUpperCase(), style: label(size: 15, color: tone.ink)),
-            subtitle: Text('List · ${countOf(l.tasks, today).open} open', style: body(size: 13, color: tone.ink2)),
+            leading: Icon(
+              listIcon(l.id, l.name, l.icon),
+              color: listColor(l.id),
+            ),
+            title: Text(
+              l.name.toUpperCase(),
+              style: label(size: 15, color: tone.ink),
+            ),
+            subtitle: Text(
+              'List · ${countOf(l.tasks, today).open} open',
+              style: body(size: 13, color: tone.ink2),
+            ),
             onTap: () {
               close(context, null);
               onOpen(l.id, null);
@@ -664,9 +679,18 @@ class _Search extends SearchDelegate<void> {
           ),
         for (final i in kept)
           ListTile(
-            leading: Icon(isGoal(i) ? LucideIcons.target : LucideIcons.gift, color: isGoal(i) ? Fill.lime : Fill.pink),
-            title: Text(i['title'] as String? ?? '', style: body(weight: FontWeight.w600, color: tone.ink)),
-            subtitle: Text(isGoal(i) ? 'Goal' : 'Reward', style: body(size: 13, color: tone.ink2)),
+            leading: Icon(
+              isGoal(i) ? LucideIcons.target : LucideIcons.gift,
+              color: isGoal(i) ? Fill.lime : Fill.pink,
+            ),
+            title: Text(
+              i['title'] as String? ?? '',
+              style: body(weight: FontWeight.w600, color: tone.ink),
+            ),
+            subtitle: Text(
+              isGoal(i) ? 'Goal' : 'Reward',
+              style: body(size: 13, color: tone.ink2),
+            ),
             onTap: () {
               close(context, null);
               onOpen(g!.id, isGoal(i) ? 'goals' : 'rewards');
@@ -688,7 +712,11 @@ class _Search extends SearchDelegate<void> {
             ),
             subtitle: Text(
               [
-                l.kind == 'ideas' ? 'Brainstorm' : l.kind == 'bin' ? 'In the Bin' : l.name.toUpperCase(),
+                l.kind == 'ideas'
+                    ? 'Brainstorm'
+                    : l.kind == 'bin'
+                    ? 'In the Bin'
+                    : l.name.toUpperCase(),
                 if (parent != null) 'step of ${parent['title']}',
                 if (t['due'] != null) relDue(t['due'] as String, today),
               ].join(' · '),

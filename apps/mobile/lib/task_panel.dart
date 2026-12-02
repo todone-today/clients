@@ -225,63 +225,84 @@ class _TaskPanelState extends State<TaskPanel> {
             .toList();
         final goal = store.goals.where((g) => g['id'] == t['goal']).firstOrNull;
         final sub = subOf(t);
+        // A detail as the web's icon sticker: its icon and value, filled with its colour when set; empty, a calm
+        // outline that says what it is.
         Widget field(
           String name,
           Color c,
           String value,
           VoidCallback? onTap, {
           bool empty = false,
-        }) => Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(name.toUpperCase(), style: label12(tone.ink2)),
-              const SizedBox(height: 6),
-              Opacity(
+        }) {
+          const icons = {
+            'Day': LucideIcons.calendar,
+            'How long': LucideIcons.timer,
+            'Effort': LucideIcons.dumbbell,
+            'Priority': LucideIcons.flag,
+            'Repeat': LucideIcons.repeat,
+            'Goal': LucideIcons.target,
+          };
+          const blank = {
+            'Day': 'Add a day',
+            'How long': 'How long?',
+            'Effort': 'Effort',
+            'Priority': 'Priority',
+            'Repeat': 'Repeat',
+            'Goal': 'Goal',
+          };
+          final ink = empty ? tone.ink2 : Fill.black;
+          return Expanded(
+            child: Semantics(
+              button: true,
+              label: '$name: ${empty ? 'none' : value}',
+              excludeSemantics: true,
+              child: Opacity(
                 opacity: onTap == null ? .45 : 1,
                 child: InkWell(
                   onTap: onTap,
                   child: Container(
-                    height: 50,
+                    height: 52,
                     margin: const EdgeInsets.only(right: 4, bottom: 4),
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
-                      color: c,
-                      border: Border.all(color: Fill.black, width: 2.5),
-                      boxShadow: [
-                        BoxShadow(
-                          color: tone.shadow,
-                          offset: const Offset(4, 4),
-                        ),
-                      ],
+                      color: empty ? null : c,
+                      border: Border.all(
+                        color: empty ? tone.hair : Fill.black,
+                        width: empty ? 2 : 2.5,
+                      ),
+                      boxShadow: empty
+                          ? null
+                          : [
+                              BoxShadow(
+                                color: tone.shadow,
+                                offset: const Offset(4, 4),
+                              ),
+                            ],
                     ),
                     child: Row(
                       children: [
+                        Icon(
+                          icons[name] ?? Icons.circle_outlined,
+                          size: 20,
+                          color: ink,
+                        ),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            value,
+                            empty ? blank[name] ?? name : value,
                             overflow: TextOverflow.ellipsis,
-                            style: label(
-                              size: 15.5,
-                              color: empty
-                                  ? Fill.black.withValues(alpha: .55)
-                                  : Fill.black,
-                            ),
+                            style: label(size: 15.5, color: ink),
                           ),
-                        ),
-                        const Icon(
-                          Icons.expand_more_rounded,
-                          color: Fill.black,
-                          size: 20,
                         ),
                       ],
                     ),
                   ),
                 ),
               ),
-            ],
-          ),
-        );
+            ),
+          );
+        }
+
         return Column(
           children: [
             // The task's own sticker colour across the top: box, name, close.
@@ -339,35 +360,33 @@ class _TaskPanelState extends State<TaskPanel> {
                   28 + bottomInset(context),
                 ),
                 children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: list.plain ? Fill.orange : Fill.lime,
-                        border: Border.all(color: Fill.black, width: 2),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            list.plain
-                                ? LucideIcons.lockOpen
-                                : LucideIcons.lock,
-                            size: 14,
-                            color: Fill.black,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            list.plain
-                                ? 'Not encrypted: integrations can read it'
-                                : 'End-to-end encrypted',
-                            style: label(size: 13, color: Fill.black),
-                          ),
-                        ],
+                  Semantics(
+                    label: list.plain
+                        ? 'Not encrypted: integrations can read it'
+                        : 'End-to-end encrypted',
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: list.plain ? Fill.orange : Fill.lime,
+                          border: Border.all(color: Fill.black, width: 2),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              list.plain
+                                  ? LucideIcons.lockOpen
+                                  : LucideIcons.lock,
+                              size: 14,
+                              color: Fill.black,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -535,8 +554,6 @@ class _TaskPanelState extends State<TaskPanel> {
                     ),
                   if (_top) ...[
                     _Rule(),
-                    Text('STEPS', style: label12(tone.ink2)),
-                    const SizedBox(height: 4),
                     for (final s in sub)
                       Row(
                         children: [
@@ -669,8 +686,6 @@ class _TaskPanelState extends State<TaskPanel> {
                     ),
                   ],
                   _Rule(),
-                  Text('DESCRIPTION', style: label12(tone.ink2)),
-                  const SizedBox(height: 8),
                   TextField(
                     controller: note,
                     minLines: 3,
@@ -680,6 +695,10 @@ class _TaskPanelState extends State<TaskPanel> {
                     style: body(color: Fill.black),
                     decoration: InputDecoration(
                       hintText: 'Add details, links or a checklist…',
+                      prefixIcon: const Icon(
+                        LucideIcons.alignLeft,
+                        color: Fill.black,
+                      ),
                       hintStyle: body(color: Fill.black.withValues(alpha: .5)),
                       counterText: '',
                       fillColor: Fill.cream,
@@ -692,8 +711,6 @@ class _TaskPanelState extends State<TaskPanel> {
                   ),
                   // Notes, as on the web: dated, newest first, the box to add one on top. Files attach on the web.
                   _Rule(),
-                  Text('NOTES', style: label12(tone.ink2)),
-                  const SizedBox(height: 8),
                   TextField(
                     controller: noteDraft,
                     minLines: 1,
@@ -702,6 +719,7 @@ class _TaskPanelState extends State<TaskPanel> {
                     style: body(color: tone.ink),
                     decoration: InputDecoration(
                       hintText: 'Add a note',
+                      prefixIcon: const Icon(LucideIcons.messageSquare),
                       suffixIcon: IconButton(
                         tooltip: 'Add note',
                         icon: const Icon(Icons.send_rounded),
@@ -764,95 +782,75 @@ class _TaskPanelState extends State<TaskPanel> {
                       ),
                     ),
                   _Rule(),
+                  // What you can do with it: icons, a word under each (as on the web's phones).
                   Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      Expanded(
-                        child: StickerButton(
-                          expand: true,
-                          label: 'Move to…',
-                          icon: LucideIcons.arrowRightLeft,
-                          onTap: () async {
-                            final others = store.lists
-                                .where((l) => l.id != widget.listId)
-                                .toList();
-                            final to = await choose('Move to', [
-                              for (final l in others) (l.id, l.name),
-                              ('ideas', 'Brainstorm (as ideas)'),
-                            ], '');
-                            if (to == null || to.isEmpty || !context.mounted) {
-                              return;
-                            }
-                            Navigator.pop(context);
-                            if (to == 'ideas') {
-                              store.taskToIdeas(widget.listId, widget.taskId);
-                            } else {
-                              store.moveToList(widget.listId, to, [
-                                widget.taskId,
-                              ]);
-                            }
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: StickerButton(
-                          expand: true,
-                          label: 'Focus',
-                          icon: LucideIcons.timer,
-                          fill: Fill.lime,
-                          onTap: () {
-                            final nav = Navigator.of(context);
-                            nav.pop();
-                            openFocus(
-                              nav.context,
-                              store,
-                              widget.listId,
+                      _Act(
+                        caption: 'Move',
+                        icon: LucideIcons.arrowRightLeft,
+                        fill: Fill.butter,
+                        onTap: () async {
+                          final others = store.lists
+                              .where((l) => l.id != widget.listId)
+                              .toList();
+                          final to = await choose('Move to', [
+                            for (final l in others) (l.id, l.name),
+                            ('ideas', 'Brainstorm (as ideas)'),
+                          ], '');
+                          if (to == null || to.isEmpty || !context.mounted) {
+                            return;
+                          }
+                          Navigator.pop(context);
+                          if (to == 'ideas') {
+                            store.taskToIdeas(widget.listId, widget.taskId);
+                          } else {
+                            store.moveToList(widget.listId, to, [
                               widget.taskId,
-                              fill,
+                            ]);
+                          }
+                        },
+                      ),
+                      _Act(
+                        caption: 'Focus',
+                        icon: LucideIcons.timer,
+                        fill: Fill.lime,
+                        onTap: () {
+                          final nav = Navigator.of(context);
+                          nav.pop();
+                          openFocus(
+                            nav.context,
+                            store,
+                            widget.listId,
+                            widget.taskId,
+                            fill,
+                          );
+                        },
+                      ),
+                      _Act(
+                        caption: 'Delete',
+                        icon: LucideIcons.trash2,
+                        fill: Fill.hot,
+                        onTap: () async {
+                          final ctx = context;
+                          final name = t['title'];
+                          Navigator.pop(ctx);
+                          final before = await store.deleteTasks(
+                            widget.listId,
+                            [widget.taskId],
+                          );
+                          if (before != null && ctx.mounted) {
+                            undoBar(
+                              ctx,
+                              'Deleted “$name”.',
+                              () => store.undoDelete(widget.listId, before, [
+                                widget.taskId,
+                              ]),
                             );
-                          },
-                        ),
+                          }
+                        },
                       ),
                     ],
-                  ),
-                  _Rule(),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size(48, 48),
-                        foregroundColor: Fill.hot,
-                        shape: const RoundedRectangleBorder(
-                          side: BorderSide(color: Fill.hot, width: 2),
-                        ),
-                      ),
-                      icon: const Icon(LucideIcons.trash2, size: 18),
-                      label: Text('Delete task', style: label(color: Fill.hot)),
-                      onPressed: () async {
-                        final ctx = context;
-                        final name = t['title'];
-                        Navigator.pop(ctx);
-                        final before = await store.deleteTasks(widget.listId, [
-                          widget.taskId,
-                        ]);
-                        if (before != null && ctx.mounted) {
-                          undoBar(
-                            ctx,
-                            'Deleted “$name”.',
-                            () => store.undoDelete(widget.listId, before, [
-                              widget.taskId,
-                            ]),
-                          );
-                        }
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Text(
-                    'Files and sharing by link: on the web for now.',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: body(size: 12.5, color: tone.ink2),
                   ),
                 ],
               ),
@@ -879,6 +877,51 @@ class _Rule extends StatelessWidget {
             ),
           ),
       ],
+    ),
+  );
+}
+
+// A round icon button with a word under it.
+class _Act extends StatelessWidget {
+  const _Act({
+    required this.caption,
+    required this.icon,
+    required this.fill,
+    required this.onTap,
+  });
+  final String caption;
+  final IconData icon;
+  final Color fill;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: caption,
+    excludeSemantics: true,
+    child: InkWell(
+      customBorder: const CircleBorder(),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 60,
+              height: 60,
+              decoration: BoxDecoration(
+                color: fill,
+                shape: BoxShape.circle,
+                border: Border.all(color: Fill.black, width: 2.5),
+              ),
+              child: Icon(icon, color: Fill.black, size: 24),
+            ),
+            const SizedBox(height: 6),
+            Text(caption, style: label(size: 13, color: Tone.of(context).ink)),
+          ],
+        ),
+      ),
     ),
   );
 }

@@ -65,12 +65,17 @@ class _AccountPageState extends State<AccountPage> {
   String? aiCode;
   Future<void> loadCode({bool fresh = false}) async {
     try {
-      final r = await session.api.call(fresh ? 'POST' : 'GET', '/connectors/code', fresh ? {} : null) as Map;
+      final r = await session.api.call(
+        fresh ? 'POST' : 'GET',
+        '/connectors/code',
+        fresh ? {} : null,
+      ) as Map;
       if (mounted) setState(() => aiCode = r['code'] as String?);
     } catch (_) {
       if (mounted) say(context, "Couldn't get your code. Try again.");
     }
   }
+
   final name = TextEditingController();
   final current = TextEditingController(),
       next = TextEditingController(),
@@ -435,12 +440,21 @@ class _AccountPageState extends State<AccountPage> {
               ),
             ]),
             section('Connect an AI', [
-              p('Let Claude, ChatGPT, Cursor or another AI app on your computer read and change your readable lists. The steps for each app are on todone.today in Account; they ask for this code.'),
+              p(
+                'Let Claude, ChatGPT, Cursor or another AI app on your computer read and change your readable lists. The steps for each app are on todone.today in Account; they ask for this code.',
+              ),
               const SizedBox(height: 10),
               if (aiCode == null)
-                StickerButton(label: 'Show my code', icon: Icons.key_rounded, onTap: loadCode)
+                StickerButton(
+                  label: 'Show my code',
+                  icon: Icons.key_rounded,
+                  onTap: loadCode,
+                )
               else ...[
-                SelectableText(aiCode!, style: label(size: 15, color: Tone.of(context).ink)),
+                SelectableText(
+                  aiCode!,
+                  style: label(size: 15, color: Tone.of(context).ink),
+                ),
                 const SizedBox(height: 10),
                 Wrap(
                   spacing: 10,

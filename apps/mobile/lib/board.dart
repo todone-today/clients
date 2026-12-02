@@ -322,7 +322,10 @@ class _BoardState extends State<Board> {
       case 'icon':
         pickIcon(l);
       case 'privacy':
-        openPrivacy(context, store); // one place for what's readable, as on the web
+        openPrivacy(
+          context,
+          store,
+        ); // one place for what's readable, as on the web
       case 'goal':
         openGoalDialog(context, store, list: l.id);
       case 'clear':
@@ -422,12 +425,6 @@ class _BoardState extends State<Board> {
           Show.undated,
           Show.all,
         ];
-        final filters = {
-          for (final f in order)
-            f: f == Show.today || f == Show.late
-                ? (n(f) > 0 ? '${showNames[f]} ${n(f)}' : showNames[f]!)
-                : showNames[f]!,
-        };
         return Stack(
           children: [
             CustomScrollView(
@@ -529,21 +526,23 @@ class _BoardState extends State<Board> {
                         child: Row(
                           children: [
                             Expanded(
-                              // A fade at the edge says there's more to scroll to.
-                              child: ShaderMask(
-                                shaderCallback: (r) => const LinearGradient(
-                                  colors: [
-                                    Colors.white,
-                                    Colors.white,
-                                    Colors.transparent,
+                              // Icons, the chosen one in a pill with its name; today's and late counts as badges.
+                              child: SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
+                                  children: [
+                                    for (final f in order)
+                                      _FilterChip(
+                                        icon: _showIcon[f]!,
+                                        name: showNames[f]!,
+                                        on: show == f,
+                                        count: f == Show.today || f == Show.late
+                                            ? n(f)
+                                            : 0,
+                                        hot: f == Show.late,
+                                        onTap: () => setState(() => show = f),
+                                      ),
                                   ],
-                                  stops: [0, .9, 1],
-                                ).createShader(r),
-                                blendMode: BlendMode.dstIn,
-                                child: Seg<Show>(
-                                  value: show,
-                                  options: filters,
-                                  onPick: (v) => setState(() => show = v),
                                 ),
                               ),
                             ),
@@ -995,6 +994,78 @@ class _NoMatch extends StatelessWidget {
       ],
     ),
   );
+}
+
+const _showIcon = {
+  Show.open: LucideIcons.circle,
+  Show.today: LucideIcons.sun,
+  Show.late: LucideIcons.alarmClock,
+  Show.done: LucideIcons.circleCheck,
+  Show.undated: LucideIcons.calendarX,
+  Show.all: LucideIcons.layers,
+};
+
+// One filter: an icon (its name for TalkBack), or a pill with the name when chosen.
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    required this.icon,
+    required this.name,
+    required this.on,
+    required this.count,
+    required this.onTap,
+    this.hot = false,
+  });
+  final IconData icon;
+  final String name;
+  final bool on, hot;
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tone.of(context);
+    return Semantics(
+      button: true,
+      selected: on,
+      label: count > 0 ? '$name, $count' : name,
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.only(right: 6),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(24),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            height: 48,
+            constraints: const BoxConstraints(minWidth: 48),
+            padding: EdgeInsets.symmetric(horizontal: on ? 14 : 0),
+            decoration: BoxDecoration(
+              color: on ? Fill.lime : null,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: on ? Fill.black : t.hair, width: 2),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Badge(
+                  isLabelVisible: count > 0,
+                  label: Text('$count'),
+                  backgroundColor: hot ? Fill.hot : t.ink,
+                  textColor: hot ? Fill.cream : t.ground,
+                  child: Icon(icon, size: 20, color: on ? Fill.black : t.ink),
+                ),
+                if (on) ...[
+                  const SizedBox(width: 8),
+                  Text(name, style: label(size: 14.5, color: Fill.black)),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 const _priName = {1: 'High', 2: 'Medium', 3: 'Low'};

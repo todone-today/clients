@@ -37,6 +37,13 @@ class CalendarPage extends StatefulWidget {
   State<CalendarPage> createState() => _CalendarPageState();
 }
 
+const _viewIcon = {
+  CalView.day: LucideIcons.calendarDays,
+  CalView.week: LucideIcons.calendarRange,
+  CalView.month: LucideIcons.calendar,
+  CalView.year: LucideIcons.calendarFold,
+};
+
 class _CalendarPageState extends State<CalendarPage> {
   Store get store => widget.store;
   CalView view = CalView.week; // the week reads best on a phone
@@ -356,7 +363,7 @@ class _CalendarPageState extends State<CalendarPage> {
                   fill: Fill.butter,
                   label: 'Go to today',
                   onTap: () => setState(() => at = today),
-                  child: const Text('Today'),
+                  child: const Icon(LucideIcons.calendarCheck, size: 22),
                 ),
                 const SizedBox(width: 6),
                 Tile(
@@ -366,6 +373,20 @@ class _CalendarPageState extends State<CalendarPage> {
                   child: const Icon(LucideIcons.chevronRight, size: 22),
                 ),
                 const Spacer(),
+                // Finished tasks on the days, or not (web Open / All).
+                Tile(
+                  fill: showDone ? Fill.lime : tone.ground,
+                  label: showDone
+                      ? 'Hide finished tasks'
+                      : 'Show finished tasks',
+                  onTap: () => setShowDone(!showDone),
+                  child: Icon(
+                    showDone ? LucideIcons.eye : LucideIcons.eyeOff,
+                    size: 22,
+                    color: showDone ? Fill.black : tone.ink,
+                  ),
+                ),
+                const SizedBox(width: 6),
                 PopupMenuButton<CalView>(
                   tooltip: 'View',
                   color: tone.raise,
@@ -376,15 +397,21 @@ class _CalendarPageState extends State<CalendarPage> {
                       PopupMenuItem(
                         value: v,
                         height: 48,
-                        child: Text(
-                          '${v.name[0].toUpperCase()}${v.name.substring(1)}',
-                          style: label(color: tone.ink),
+                        child: Row(
+                          children: [
+                            Icon(_viewIcon[v], color: tone.ink),
+                            const SizedBox(width: 12),
+                            Text(
+                              '${v.name[0].toUpperCase()}${v.name.substring(1)}',
+                              style: label(color: tone.ink),
+                            ),
+                          ],
                         ),
                       ),
                   ],
                   child: Container(
                     constraints: const BoxConstraints(minHeight: 48),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
                     decoration: BoxDecoration(
                       color: Fill.lime,
                       border: Border.all(color: Fill.black, width: 2.5),
@@ -392,9 +419,13 @@ class _CalendarPageState extends State<CalendarPage> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          '${view.name[0].toUpperCase()}${view.name.substring(1)}',
-                          style: label(size: 15, color: Fill.black),
+                        Semantics(
+                          label: 'View: ${view.name}',
+                          child: Icon(
+                            _viewIcon[view],
+                            color: Fill.black,
+                            size: 22,
+                          ),
                         ),
                         const Icon(
                           Icons.expand_more_rounded,
@@ -405,12 +436,6 @@ class _CalendarPageState extends State<CalendarPage> {
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 10),
-            Seg<bool>(
-              value: showDone,
-              options: const {false: 'Open', true: 'All'},
-              onPick: setShowDone,
             ),
             const SizedBox(height: 10),
             if (store.lists.length > 1)

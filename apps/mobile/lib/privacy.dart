@@ -6,7 +6,11 @@ import 'store.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-const _kind = {'goals': 'Goals and rewards', 'ideas': 'Brainstorm', 'bin': 'Bin'};
+const _kind = {
+  'goals': 'Goals and rewards',
+  'ideas': 'Brainstorm',
+  'bin': 'Bin',
+};
 
 // Everything that can be made readable, in the order people think of it.
 List<TodoList> privacyThings(Store store) => [
@@ -23,13 +27,14 @@ String privacySummary(Store store) {
       : '$open of ${all.length} readable by your AI apps and integrations. The rest only you can read.';
 }
 
-Future<void> openPrivacy(BuildContext context, Store store) => showModalBottomSheet(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  showDragHandle: true,
-  builder: (_) => _Privacy(store: store),
-);
+Future<void> openPrivacy(BuildContext context, Store store) =>
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => _Privacy(store: store),
+    );
 
 class _Privacy extends StatefulWidget {
   const _Privacy({required this.store});
@@ -40,7 +45,10 @@ class _Privacy extends StatefulWidget {
 
 class _PrivacyState extends State<_Privacy> {
   late final all = privacyThings(widget.store);
-  late final pick = {for (final l in all) if (l.plain) l.id};
+  late final pick = {
+    for (final l in all)
+      if (l.plain) l.id,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -66,13 +74,20 @@ class _PrivacyState extends State<_Privacy> {
                 for (final l in all)
                   CheckboxListTile(
                     value: pick.contains(l.id),
-                    onChanged: (v) => setState(() => v == true ? pick.add(l.id) : pick.remove(l.id)),
+                    onChanged: (v) => setState(
+                      () => v == true ? pick.add(l.id) : pick.remove(l.id),
+                    ),
                     contentPadding: EdgeInsets.zero,
                     controlAffinity: ListTileControlAffinity.leading,
-                    title: Text(_kind[l.kind] ?? l.name.toUpperCase(), style: label(size: 15.5, color: t.ink)),
+                    title: Text(
+                      _kind[l.kind] ?? l.name.toUpperCase(),
+                      style: label(size: 15.5, color: t.ink),
+                    ),
                     subtitle: l.kind == 'bin'
-                        ? Text('Deleted tasks, kept 7 days. An AI app needs this to delete for you.',
-                            style: body(size: 13, color: t.ink2))
+                        ? Text(
+                            'Deleted tasks, kept 7 days. An AI app needs this to delete for you.',
+                            style: body(size: 13, color: t.ink2),
+                          )
                         : null,
                   ),
               ],
@@ -87,7 +102,8 @@ class _PrivacyState extends State<_Privacy> {
                 ? null
                 : () {
                     for (final l in all) {
-                      if (pick.contains(l.id) != l.plain) widget.store.setPlain(l.id, pick.contains(l.id));
+                      if (pick.contains(l.id) != l.plain)
+                        widget.store.setPlain(l.id, pick.contains(l.id));
                     }
                     Navigator.pop(context);
                   },

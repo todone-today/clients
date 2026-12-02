@@ -532,8 +532,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                                         ? Duration.zero
                                         : const Duration(milliseconds: 180),
                                     padding: const EdgeInsets.symmetric(
-                                      horizontal: 4,
-                                      vertical: 6,
+                                      horizontal: 16,
+                                      vertical: 9,
                                     ),
                                     decoration: BoxDecoration(
                                       color: tab == i ? fill : null,
@@ -553,7 +553,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                                           children: [
                                             Icon(
                                               icon,
-                                              size: 22,
+                                              size: 26,
                                               color: tab == i
                                                   ? Fill.black
                                                   : tone.ink,
@@ -587,21 +587,6 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                                                 ),
                                               ),
                                           ],
-                                        ),
-                                        FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Text(
-                                            name,
-                                            maxLines: 1,
-                                            softWrap: false,
-                                            overflow: TextOverflow.visible,
-                                            style: label(
-                                              size: 11.5,
-                                              color: tab == i
-                                                  ? Fill.black
-                                                  : tone.ink2,
-                                            ),
-                                          ),
                                         ),
                                       ],
                                     ),

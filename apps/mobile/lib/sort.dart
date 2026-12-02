@@ -6,8 +6,11 @@ import 'dart:math';
 
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import 'icons.dart';
 import 'store.dart';
 import 'tasks.dart';
 import 'theme.dart';
@@ -89,7 +92,40 @@ class SortPage extends StatefulWidget {
   State<SortPage> createState() => _SortPageState();
 }
 
-class _SortPageState extends State<SortPage> {
+// Each place: where it sits, its icon, its colour.
+const _places = {
+  Choice.today: (
+    Alignment.centerRight,
+    LucideIcons.sun,
+    Icons.arrow_forward_rounded,
+  ),
+  Choice.week: (
+    Alignment.topCenter,
+    LucideIcons.calendarRange,
+    Icons.arrow_upward_rounded,
+  ),
+  Choice.month: (
+    Alignment.bottomCenter,
+    LucideIcons.calendarDays,
+    Icons.arrow_downward_rounded,
+  ),
+  Choice.later: (
+    Alignment.centerLeft,
+    LucideIcons.clock,
+    Icons.arrow_back_rounded,
+  ),
+};
+// The practice, in the web's order: each throw, then done.
+const _lessons = [
+  Choice.today,
+  Choice.week,
+  Choice.month,
+  Choice.later,
+  Choice.done,
+];
+
+class _SortPageState extends State<SortPage>
+    with SingleTickerProviderStateMixin {
   final today = todayISO();
   late final List<SortCard> deck = deckOf(widget.store.lists, today);
   int at = 0;
@@ -98,6 +134,26 @@ class _SortPageState extends State<SortPage> {
         (SortCard, Choice, Object?)
       >[]; // the card, what was chosen, its day before
   Offset drag = Offset.zero;
+  int? lesson; // the first time: a practice card, one move at a time (null: sorting for real)
+  late final hand = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  )..repeat();
+
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((p) {
+      if (mounted && deck.isNotEmpty && p.getBool('sortTrained') != true)
+        setState(() => lesson = 0);
+    });
+  }
+
+  @override
+  void dispose() {
+    hand.dispose();
+    super.dispose();
+  }
 
   Choice? heading(Offset d) {
     if (d.distance < 40) return null;
@@ -107,6 +163,20 @@ class _SortPageState extends State<SortPage> {
   }
 
   void choose(Choice c) {
+    if (lesson != null) {
+      // Practice: only the move being taught counts, and nothing is saved.
+      if (c != _lessons[lesson!]) return setState(() => drag = Offset.zero);
+      HapticFeedback.mediumImpact();
+      final next = lesson! + 1;
+      if (next == _lessons.length)
+        SharedPreferences.getInstance().then(
+          (p) => p.setBool('sortTrained', true),
+        );
+      return setState(() {
+        lesson = next == _lessons.length ? null : next;
+        drag = Offset.zero;
+      });
+    }
     if (at >= deck.length) return;
     final card = deck[at];
     final id = card.task['id'] as String;
@@ -145,35 +215,42 @@ class _SortPageState extends State<SortPage> {
   @override
   Widget build(BuildContext context) {
     final t = Tone.of(context);
-    final done = at >= deck.length;
+    final practising = lesson != null;
+    final done = !practising && at >= deck.length;
     final towards = heading(drag);
-    Widget place(Choice c, IconData icon, Alignment a) {
-      final on = towards == c;
+    final teach = practising ? _lessons[lesson!] : null;
+
+    // A place at the screen's edge: just its icon and arrow, lit as the card heads there (or while it's taught).
+    Widget place(Choice c) {
+      final (align, icon, arrow) = _places[c]!;
+      final on = towards == c || teach == c;
       return Align(
-        alignment: a,
+        alignment: align,
         child: Semantics(
           button: true,
           label: _stamp[c],
           excludeSemantics: true,
           child: InkWell(
+            customBorder: const CircleBorder(),
             onTap: done ? null : () => choose(c),
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 120),
-              constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              duration: const Duration(milliseconds: 140),
+              width: on ? 76 : 60,
+              height: on ? 76 : 60,
               decoration: BoxDecoration(
                 color: on ? Fill.lime : t.raise,
+                shape: BoxShape.circle,
                 border: Border.all(color: on ? Fill.black : t.hair, width: 2.5),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, size: 18, color: on ? Fill.black : t.ink),
-                  const SizedBox(width: 6),
-                  Text(
-                    _stamp[c]!,
-                    style: label(size: 14, color: on ? Fill.black : t.ink),
+                  Icon(
+                    icon,
+                    size: on ? 26 : 22,
+                    color: on ? Fill.black : t.ink,
                   ),
+                  Icon(arrow, size: 16, color: on ? Fill.black : t.ink2),
                 ],
               ),
             ),
@@ -189,88 +266,86 @@ class _SortPageState extends State<SortPage> {
           icon: const Icon(Icons.close_rounded),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Text(
-          done ? 'Sort' : 'Sort · ${at + 1} of ${deck.length}',
-          style: label(size: 17, color: t.ink),
-        ),
+        // How far along: a bar, not words.
+        title: practising || done
+            ? null
+            : Semantics(
+                label: '${at + 1} of ${deck.length}',
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    value: deck.isEmpty ? 1 : at / deck.length,
+                    minHeight: 10,
+                    color: Fill.lime,
+                    backgroundColor: t.hair,
+                  ),
+                ),
+              ),
         actions: [
-          if (log.isNotEmpty)
-            TextButton(
+          if (log.isNotEmpty && !practising)
+            IconButton(
+              tooltip: 'Undo',
               onPressed: undo,
-              child: Text('Undo', style: label(color: t.ink)),
+              icon: const Icon(Icons.undo_rounded),
             ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 4),
         ],
       ),
       body: SafeArea(
         child: done
             ? Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.check_rounded, size: 64, color: Fill.lime),
-                      const SizedBox(height: 8),
-                      Text(
-                        deck.isEmpty ? 'NOTHING TO SORT.' : 'ALL SORTED.',
-                        style: display(44, color: t.ink),
-                      ),
-                      const SizedBox(height: 20),
-                      StickerButton(
-                        label: 'Back to my lists',
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.check_circle_rounded,
+                      size: 96,
+                      color: Fill.lime,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      deck.isEmpty ? 'NOTHING TO SORT.' : 'ALL SORTED.',
+                      style: display(44, color: t.ink),
+                    ),
+                    const SizedBox(height: 24),
+                    Semantics(
+                      button: true,
+                      label: 'Back to my lists',
+                      excludeSemantics: true,
+                      child: Tile(
                         fill: Fill.lime,
+                        label: 'Back to my lists',
                         onTap: () => Navigator.pop(context),
+                        child: const Icon(
+                          LucideIcons.listChecks,
+                          color: Fill.black,
+                        ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               )
             : Padding(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
                 child: Stack(
                   children: [
-                    place(
-                      Choice.week,
-                      Icons.arrow_upward_rounded,
-                      Alignment.topCenter,
-                    ),
-                    place(
-                      Choice.month,
-                      Icons.arrow_downward_rounded,
-                      Alignment.bottomCenter,
-                    ),
-                    Align(
-                      alignment: Alignment.center,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              place(
-                                Choice.later,
-                                Icons.arrow_back_rounded,
-                                Alignment.centerLeft,
-                              ),
-                              place(
-                                Choice.today,
-                                Icons.arrow_forward_rounded,
-                                Alignment.centerRight,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          _card(context, deck[at], towards),
-                          const SizedBox(height: 16),
-                          Text(
-                            'Swipe: → today · ↑ this week · ↓ this month · ← later. Double-tap if it\'s done.',
-                            textAlign: TextAlign.center,
-                            style: body(size: 13.5, color: t.ink2),
-                          ),
-                        ],
+                    for (final c in _places.keys) place(c),
+                    Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 64,
+                          vertical: 90,
+                        ),
+                        child: _card(
+                          context,
+                          practising ? null : deck[at],
+                          towards ?? teach,
+                        ),
                       ),
                     ),
+                    // The practice: a hand doing the move on the card, over and over, until you copy it.
+                    if (teach != null)
+                      IgnorePointer(child: Center(child: _hand(teach))),
                   ],
                 ),
               ),
@@ -278,17 +353,56 @@ class _SortPageState extends State<SortPage> {
     );
   }
 
-  Widget _card(BuildContext context, SortCard c, Choice? towards) {
-    final title = c.task['title'] as String? ?? '';
-    final due = c.task['due'] as String?;
-    final why = switch (c.why) {
-      'late' => 'Late · was ${relDue(due!, today)}',
-      'undated' => 'No day yet',
-      _ => 'Due ${relDue(due!, today)}',
-    };
+  Widget _hand(Choice c) => AnimatedBuilder(
+    animation: hand,
+    builder: (context, _) {
+      final v = Curves.easeInOut.transform((hand.value * 1.25).clamp(0, 1));
+      if (c == Choice.done) {
+        // Two taps.
+        final tap = (hand.value * 4).floor().isEven && hand.value < .5;
+        return Transform.scale(scale: tap ? .8 : 1, child: _handIcon());
+      }
+      final dir = switch (c) {
+        Choice.today => const Offset(1, 0),
+        Choice.later => const Offset(-1, 0),
+        Choice.week => const Offset(0, -1),
+        _ => const Offset(0, 1),
+      };
+      return Opacity(
+        opacity: hand.value > .85 ? 0 : 1,
+        child: Transform.translate(offset: dir * 110 * v, child: _handIcon()),
+      );
+    },
+  );
+
+  Widget _handIcon() => Container(
+    padding: const EdgeInsets.all(10),
+    decoration: BoxDecoration(
+      color: Fill.cream,
+      shape: BoxShape.circle,
+      border: Border.all(color: Fill.black, width: 2.5),
+    ),
+    child: const Icon(Icons.touch_app_rounded, size: 40, color: Fill.black),
+  );
+
+  Widget _card(BuildContext context, SortCard? c, Choice? towards) {
+    final title = c?.task['title'] as String? ?? '';
+    final due = c?.task['due'] as String?;
+    final why = c == null ? null : c.why;
     final still = MediaQuery.disableAnimationsOf(context);
+    final stampIcon = towards == null
+        ? null
+        : towards == Choice.done
+        ? Icons.check_rounded
+        : _places[towards]!.$2;
     return Semantics(
-      label: '$title. ${c.list.name}. $why',
+      label: c == null
+          ? 'Practice card'
+          : '$title. ${c.list.name}. ${why == 'late'
+                ? 'Late'
+                : why == 'undated'
+                ? 'No day'
+                : 'Due ${relDue(due!, today)}'}',
       customSemanticsActions: {
         for (final ch in Choice.values)
           CustomSemanticsAction(label: _stamp[ch]!): () => choose(ch),
@@ -308,10 +422,10 @@ class _SortPageState extends State<SortPage> {
             ..rotateZ(drag.dx / 1200),
           transformAlignment: Alignment.center,
           width: double.infinity,
-          constraints: const BoxConstraints(minHeight: 220),
+          constraints: const BoxConstraints(minHeight: 240, maxHeight: 380),
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: listColor(c.list.id),
+            color: c == null ? Fill.cream : listColor(c.list.id),
             border: Border.all(color: Fill.black, width: 3),
             boxShadow: [
               BoxShadow(
@@ -320,24 +434,74 @@ class _SortPageState extends State<SortPage> {
               ),
             ],
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Stack(
             children: [
-              Text(
-                c.list.name.toUpperCase(),
-                style: label(size: 13, color: Fill.black.withValues(alpha: .7)),
-              ),
-              const SizedBox(height: 10),
-              Text(title, style: display(34, color: Fill.black)),
-              const SizedBox(height: 14),
-              Tag(why, fill: c.why == 'late' ? Fill.hot : Fill.cream),
-              if (towards != null) ...[
-                const SizedBox(height: 14),
-                Text(
-                  _stamp[towards]!.toUpperCase(),
-                  style: display(28, color: Fill.black),
+              if (c == null)
+                const SizedBox(
+                  height: 200,
+                  child: Center(
+                    child: Icon(
+                      LucideIcons.graduationCap,
+                      size: 64,
+                      color: Fill.black,
+                    ),
+                  ),
+                )
+              else
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          listIcon(c.list.id, c.list.name, c.list.icon),
+                          size: 18,
+                          color: Fill.black,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            c.list.name.toUpperCase(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: label(size: 13, color: Fill.black),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(title, style: display(34, color: Fill.black)),
+                    const SizedBox(height: 14),
+                    // Why it's here, as an icon: late, no day, or its day.
+                    Row(
+                      children: [
+                        Icon(
+                          why == 'late'
+                              ? LucideIcons.alarmClock
+                              : why == 'undated'
+                              ? LucideIcons.calendarX
+                              : LucideIcons.calendar,
+                          size: 20,
+                          color: why == 'late' ? Fill.hot : Fill.black,
+                        ),
+                        if (due != null) ...[
+                          const SizedBox(width: 6),
+                          Text(
+                            relDue(due, today),
+                            style: label(size: 14, color: Fill.black),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
                 ),
-              ],
+              if (stampIcon != null)
+                Positioned(
+                  right: 0,
+                  top: 0,
+                  child: Icon(stampIcon, size: 44, color: Fill.black),
+                ),
             ],
           ),
         ),
