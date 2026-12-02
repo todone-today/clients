@@ -146,7 +146,11 @@ class _BoardState extends State<Board> {
                 runSpacing: 8,
                 children: [
                   for (final e in listIcons.entries)
-                    InkWell(
+                    Semantics(
+                      button: true,
+                      selected: e.key == now,
+                      label: e.key,
+                      child: InkWell(
                       onTap: () => Navigator.pop(ctx, e.key),
                       child: Container(
                         width: 52,
@@ -167,6 +171,7 @@ class _BoardState extends State<Board> {
                           color: e.key == now ? Fill.black : Tone.of(ctx).ink,
                         ),
                       ),
+                    ),
                     ),
                 ],
               ),

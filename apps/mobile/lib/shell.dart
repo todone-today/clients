@@ -886,7 +886,16 @@ class _DrawerState extends State<_Drawer> {
                 : null,
             child: Row(
               children: [
-                Icon(icon, size: 20, color: on ? Fill.black : (fill ?? t.ink)),
+                // A list's icon sits on its own colour, drawn in black, readable in every theme.
+                if (fill != null)
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(color: fill, border: Border.all(color: Fill.black, width: 2)),
+                    child: Icon(icon, size: 18, color: Fill.black),
+                  )
+                else
+                  SizedBox(width: 32, child: Icon(icon, size: 22, color: on ? Fill.black : t.ink)),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(

@@ -68,6 +68,9 @@ const BY_NAME: [RegExp, string][] = [
   [/read|book|study/i, "book"],
   [/money|bill|budget|finance/i, "wallet"],
   [/gift|birthday/i, "gift"],
+  [/health|doctor|diet|wellness/i, "heart"],
+  [/project|launch|startup/i, "rocket"],
+  [/learn|course|class|school/i, "school"],
 ];
 const ANY = [
   "star",

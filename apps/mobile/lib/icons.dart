@@ -39,6 +39,9 @@ final _byName = <(RegExp, String)>[
   (RegExp('read|book|study', caseSensitive: false), 'book'),
   (RegExp('money|bill|budget|finance', caseSensitive: false), 'wallet'),
   (RegExp('gift|birthday', caseSensitive: false), 'gift'),
+  (RegExp('health|doctor|diet|wellness', caseSensitive: false), 'heart'),
+  (RegExp('project|launch|startup', caseSensitive: false), 'rocket'),
+  (RegExp('learn|course|class|school', caseSensitive: false), 'school'),
 ];
 const _any = [
   'star',
