@@ -655,7 +655,7 @@ class Meter extends StatelessWidget {
         return col([
           StickBar(p.towards),
           Text(
-            '${p.current == null ? 'Log where you are' : '${fmtNum(p.current!)}$unit now'}${target != null ? ' · goal ${fmtNum(target)}$unit' : ''}',
+            '${p.current == null ? 'Log where you are' : '${withUnit(p.current!, goal['unit'] as String?)} now'}${target != null ? ' · goal ${withUnit(target, goal['unit'] as String?)}' : ''}',
             style: b,
           ),
           if (start != null && target != null && p.current != null)
@@ -869,12 +869,11 @@ class LogHistory extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (goal['kind'] == 'outcome' || p.logs.isEmpty) return const SizedBox();
-    final unit = goal['unit'] != null ? ' ${goal['unit']}' : '';
     String what(num v) => goal['kind'] == 'habit'
         ? 'Checked in'
         : goal['kind'] == 'daily'
-        ? '+${fmtNum(v)}$unit'
-        : '${fmtNum(v)}$unit';
+        ? '+${withUnit(v, goal['unit'] as String?)}'
+        : '${withUnit(v, goal['unit'] as String?)}';
     const mo = [
       'Jan',
       'Feb',
@@ -1013,7 +1012,8 @@ class GoalRow extends StatelessWidget {
               ) ==
               today,
         );
-    num frac(num a, num b) => b <= 0 ? 0 : (a / b).clamp(0, 1);
+    // How far along, 0 to 1; works for targets below the start too (weigh less, spend less).
+    num frac(num a, num b) => b == 0 ? 0 : (a / b).clamp(0, 1);
     final (status, bar) = switch (g['kind']) {
       'daily' => (
         '${fmtNum(p.today)}/${fmtNum((g['target'] as num?) ?? 0)} today',
@@ -1026,7 +1026,7 @@ class GoalRow extends StatelessWidget {
       'target' => (
         p.current == null
             ? 'Log it'
-            : '${fmtNum(p.current!)}${g['unit'] != null ? ' ${g['unit']}' : ''}',
+            : withUnit(p.current!, g['unit'] as String?),
         p.current == null
             ? 0
             : frac(

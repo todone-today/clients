@@ -409,15 +409,29 @@ class _RewardsPageState extends State<RewardsPage> {
                         style: label(size: 15, color: Fill.black),
                       ),
                       const SizedBox(height: 8),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                          value: c <= 0 ? 1 : (xp / c).clamp(0, 1).toDouble(),
-                          minHeight: 7,
-                          color: Fill.black,
-                          backgroundColor: Fill.black.withValues(alpha: .15),
+                      // Ready: say so. Saving up: how far along.
+                      if (ready)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(color: Fill.black, borderRadius: BorderRadius.circular(20)),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text('Claim', style: label(size: 13.5, color: Fill.cream)),
+                              const Icon(Icons.chevron_right_rounded, size: 18, color: Fill.cream),
+                            ],
+                          ),
+                        )
+                      else
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(
+                            value: c <= 0 ? 1 : (xp / c).clamp(0, 1).toDouble(),
+                            minHeight: 7,
+                            color: Fill.black,
+                            backgroundColor: Fill.black.withValues(alpha: .15),
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),

@@ -297,16 +297,26 @@ Task goalTask(Item g, String title, bool habit) => {
 
 String fmtNum(num n) {
   final r = (n * 10).round() / 10;
-  return r == r.roundToDouble() ? r.toInt().toString() : r.toString();
+  final s = r == r.roundToDouble() ? r.toInt().toString() : r.toString();
+  // Thousands with commas: 21,500.
+  final m = RegExp(r'^(-?)(\d+)(.*)$').firstMatch(s)!;
+  final whole = m[2]!.replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ',');
+  return '${m[1]}$whole${m[3]}';
 }
 
+// A number with its unit: a currency goes in front (₹21,500), anything else after (71.8 kg).
+String withUnit(num n, String? unit) => unit == null
+    ? fmtNum(n)
+    : const ['₹', r'$', '€', '£'].contains(unit)
+    ? '$unit${fmtNum(n)}'
+    : '${fmtNum(n)} $unit';
+
 String kindLabel(Item g) {
-  final unit = g['unit'] != null ? ' ${g['unit']}' : '';
   return switch (g['kind']) {
     'habit' => '${g['perWeek'] ?? 1}× a week',
     'target' =>
-      'Reach ${g['target'] != null ? fmtNum(g['target']) : '?'}$unit${g['by'] != null ? ' by ${shortDay(g['by'])}' : ''}',
-    'daily' => '${g['target'] != null ? fmtNum(g['target']) : '?'}$unit a day',
+      'Reach ${g['target'] != null ? withUnit(g['target'], g['unit'] as String?) : '?'}${g['by'] != null ? ' by ${shortDay(g['by'])}' : ''}',
+    'daily' => '${g['target'] != null ? withUnit(g['target'], g['unit'] as String?) : '?'} a day',
     _ => 'Milestones',
   };
 }

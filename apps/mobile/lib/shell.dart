@@ -925,38 +925,7 @@ class _DrawerState extends State<_Drawer> {
                 on: widget.panel == Panel.ideas,
                 onTap: () => widget.onShow(Panel.ideas),
               ),
-              const Padding(
-                padding: EdgeInsets.only(left: 4),
-                child: SideHead('Lists'),
-              ),
-              for (final l in store.lists)
-                row(
-                  icon: listIcon(l.id, l.name, l.icon),
-                  fill: listColor(l.id),
-                  text: l.name.toUpperCase(),
-                  count: '${countOf(l.tasks, today).open}',
-                  on: widget.panel == Panel.list && l.id == widget.current,
-                  onTap: () => widget.onOpen(l.id),
-                ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: name,
-                maxLength: 60,
-                textCapitalization: TextCapitalization.sentences,
-                textInputAction: TextInputAction.done,
-                style: body(color: t.ink),
-                onSubmitted: (_) => make(),
-                decoration: InputDecoration(
-                  hintText: 'New list',
-                  counterText: '',
-                  suffixIcon: IconButton(
-                    tooltip: 'Create list',
-                    icon: const Icon(Icons.add_rounded),
-                    onPressed: make,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
+              // Always in view, whatever the number of lists (as the web's sidebar keeps them).
               // Late and undated tasks from every list, one card at a time (sort.dart).
               row(
                 icon: LucideIcons.layers,
@@ -988,6 +957,37 @@ class _DrawerState extends State<_Drawer> {
                 count: store.binned.isEmpty ? '' : '${store.binned.length}',
                 on: widget.panel == Panel.bin,
                 onTap: () => widget.onShow(Panel.bin),
+              ),
+              const Padding(
+                padding: EdgeInsets.only(left: 4),
+                child: SideHead('Lists'),
+              ),
+              for (final l in store.lists)
+                row(
+                  icon: listIcon(l.id, l.name, l.icon),
+                  fill: listColor(l.id),
+                  text: l.name.toUpperCase(),
+                  count: '${countOf(l.tasks, today).open}',
+                  on: widget.panel == Panel.list && l.id == widget.current,
+                  onTap: () => widget.onOpen(l.id),
+                ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: name,
+                maxLength: 60,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.done,
+                style: body(color: t.ink),
+                onSubmitted: (_) => make(),
+                decoration: InputDecoration(
+                  hintText: 'New list',
+                  counterText: '',
+                  suffixIcon: IconButton(
+                    tooltip: 'Create list',
+                    icon: const Icon(Icons.add_rounded),
+                    onPressed: make,
+                  ),
+                ),
               ),
               Divider(color: t.hair, height: 28),
               row(
