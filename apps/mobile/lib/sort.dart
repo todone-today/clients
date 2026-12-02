@@ -14,7 +14,6 @@ import 'icons.dart';
 import 'store.dart';
 import 'tasks.dart';
 import 'theme.dart';
-import 'widgets.dart';
 
 typedef SortCard = ({
   TodoList list,
@@ -312,13 +311,35 @@ class _SortPageState extends State<SortPage>
                       button: true,
                       label: 'Back to my lists',
                       excludeSemantics: true,
-                      child: Tile(
-                        fill: Fill.lime,
-                        label: 'Back to my lists',
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
                         onTap: () => Navigator.pop(context),
-                        child: const Icon(
-                          LucideIcons.listChecks,
-                          color: Fill.black,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 72,
+                              height: 72,
+                              decoration: BoxDecoration(
+                                color: Fill.lime,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Fill.black,
+                                  width: 2.5,
+                                ),
+                              ),
+                              child: const Icon(
+                                LucideIcons.listChecks,
+                                color: Fill.black,
+                                size: 30,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'My lists',
+                              style: label(size: 14, color: t.ink),
+                            ),
+                          ],
                         ),
                       ),
                     ),

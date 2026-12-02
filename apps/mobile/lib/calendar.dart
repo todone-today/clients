@@ -1,18 +1,18 @@
-// Every dated task by day (web CalendarView.tsx, as it reads on a phone: an agenda). Day, Week, Month and Year;
-// all lists or one; tick tasks off, open them, and plan the "To plan" tray onto days. Dragging is a desktop thing:
-// here you tap Plan, or hold a task to move it to another day.
+// The calendar, the way phone calendars work (and not the web's drag-onto-a-grid): a week strip, or the month,
+// with dots on the busy days. Tap a day and its tasks are listed under it; tick, open or move them from there. Tasks
+// with no day wait in "To plan": one tap puts one on the chosen day. Finished tasks show only with the eye on
+// (web Open / All, remembered here). Swipe the strip sideways for the next or last week (or month).
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'goals.dart' show shortDay;
+import 'icons.dart';
 import 'store.dart';
 import 'task_panel.dart';
 import 'tasks.dart';
 import 'theme.dart';
 import 'widgets.dart';
-
-enum CalView { day, week, month, year }
 
 const _months = [
   'January',
@@ -29,6 +29,15 @@ const _months = [
   'December',
 ];
 const _wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const _wdFull = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
 
 class CalendarPage extends StatefulWidget {
   const CalendarPage({super.key, required this.store});
@@ -37,58 +46,88 @@ class CalendarPage extends StatefulWidget {
   State<CalendarPage> createState() => _CalendarPageState();
 }
 
-const _viewIcon = {
-  CalView.day: LucideIcons.calendarDays,
-  CalView.week: LucideIcons.calendarRange,
-  CalView.month: LucideIcons.calendar,
-  CalView.year: LucideIcons.calendarFold,
-};
-
 class _CalendarPageState extends State<CalendarPage> {
   Store get store => widget.store;
-  CalView view = CalView.week; // the week reads best on a phone
-  bool showPast =
-      false; // past days with only finished tasks, folded into one line
-  String at = todayISO();
+  String at = todayISO(); // the chosen day
+  bool month = false; // the whole month, or one week
   String? only; // one list, or all
-  // As on the web: Open keeps finished tasks off the days, All shows them; remembered on this phone.
   bool showDone = false;
+  bool allToPlan = false;
 
   @override
   void initState() {
     super.initState();
     SharedPreferences.getInstance().then((p) {
-      if (mounted) setState(() => showDone = p.getBool('calendarAll') ?? false);
+      if (mounted) {
+        setState(() {
+          showDone = p.getBool('calendarAll') ?? false;
+          month = p.getBool('calendarMonth') ?? false;
+        });
+      }
     });
   }
 
-  void setShowDone(bool v) {
-    setState(() => showDone = v);
-    SharedPreferences.getInstance().then((p) => p.setBool('calendarAll', v));
-  }
+  void remember(String k, bool v) =>
+      SharedPreferences.getInstance().then((p) => p.setBool(k, v));
 
-  (String, String) get range {
-    final d = dayOf(at);
-    return switch (view) {
-      CalView.day => (at, at),
-      CalView.week => (weekStart(at), plusDays(weekStart(at), 6)),
-      CalView.month => (
-        todayISO(DateTime(d.year, d.month, 1)),
-        todayISO(DateTime(d.year, d.month + 1, 0)),
-      ),
-      CalView.year => ('${d.year}-01-01', '${d.year}-12-31'),
-    };
-  }
-
+  // Next or last week (or month); the chosen day moves with it.
   void shift(int n) => setState(() {
     final d = dayOf(at);
-    at = switch (view) {
-      CalView.day => plusDays(at, n),
-      CalView.week => plusDays(at, 7 * n),
-      CalView.month => todayISO(DateTime(d.year, d.month + n, 1)),
-      CalView.year => todayISO(DateTime(d.year + n, 1, 1)),
-    };
+    at = month
+        ? todayISO(DateTime(d.year, d.month + n, 1))
+        : plusDays(at, 7 * n);
   });
+
+  Future<void> pickList() async {
+    final t = Tone.of(context);
+    final v = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            ListTile(
+              leading: Icon(LucideIcons.layers, color: t.ink),
+              title: Text('All lists', style: label(size: 16, color: t.ink)),
+              trailing: only == null
+                  ? Icon(Icons.check_rounded, color: t.ink)
+                  : null,
+              onTap: () => Navigator.pop(ctx, ''),
+            ),
+            for (final l in store.lists)
+              ListTile(
+                leading: Icon(
+                  listIcon(l.id, l.name, l.icon),
+                  color: listColor(l.id),
+                ),
+                title: Text(
+                  l.name.toUpperCase(),
+                  style: label(size: 16, color: t.ink),
+                ),
+                trailing: only == l.id
+                    ? Icon(Icons.check_rounded, color: t.ink)
+                    : null,
+                onTap: () => Navigator.pop(ctx, l.id),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (v != null) setState(() => only = v.isEmpty ? null : v);
+  }
+
+  // Puts a "To plan" task on the chosen day, with Undo.
+  void planHere(TodoList l, Task t) {
+    final id = t['id'] as String;
+    store.editTask(l.id, id, (x) => {...x, 'due': at});
+    undoBar(
+      context,
+      'Planned for ${_wd[weekdayOf(at)]} ${dayOf(at).day}.',
+      () => store.editTask(l.id, id, (x) => {...x}..remove('due')),
+      binned: false,
+    );
+  }
 
   // Planning a task: the usual days in one tap, any day from the picker; Undo puts it back.
   Future<void> plan(String listId, Task t) async {
@@ -181,7 +220,7 @@ class _CalendarPageState extends State<CalendarPage> {
         final lists = store.lists
             .where((l) => only == null || l.id == only)
             .toList();
-        final (from, to) = range;
+        // Every dated task by day, and the undated open ones.
         final dated = <String, List<(TodoList, Task)>>{};
         final tray = <(TodoList, Task)>[];
         for (final l in lists) {
@@ -189,144 +228,101 @@ class _CalendarPageState extends State<CalendarPage> {
             final due = t['due'] as String?;
             if (due == null) {
               if (!isDone(t)) tray.add((l, t));
-            } else if (due.compareTo(from) >= 0 && due.compareTo(to) <= 0) {
+            } else if (showDone || !isDone(t)) {
               (dated[due] ??= []).add((l, t));
             }
           }
         }
-        for (final v in dated.values) {
-          v.sort((a, b) {
-            final d = (isDone(a.$2) ? 1 : 0) - (isDone(b.$2) ? 1 : 0);
-            return d != 0
-                ? d
-                : ((a.$2['at'] as String?) ?? '99').compareTo(
-                    (b.$2['at'] as String?) ?? '99',
-                  );
-          });
-        }
-        final all = dated.values.expand((x) => x).toList();
-        final planned = all.length;
-        final done = all.where((e) => isDone(e.$2)).length;
-        final late = all
-            .where(
-              (e) =>
-                  !isDone(e.$2) && (e.$2['due'] as String).compareTo(today) < 0,
-            )
-            .length;
-        // The line above still counts finished ones; the days show them only under All.
-        if (!showDone) {
-          for (final v in dated.values) {
-            v.removeWhere((e) => isDone(e.$2));
-          }
-        }
         final d = dayOf(at);
-        final heading = switch (view) {
-          CalView.day => '${_wd[weekdayOf(at)]} ${d.day}',
-          CalView.week => 'Week of ${shortDay(from)}',
-          CalView.month =>
-            _months[d.month - 1] +
-                (d.year == DateTime.now().year ? '' : ' ${d.year}'),
-          CalView.year => '${d.year}',
-        };
-        final period = switch (view) {
-          CalView.day => 'today',
-          CalView.week => 'this week',
-          CalView.month => 'this month',
-          CalView.year => 'this year',
-        };
-        final days = switch (view) {
-          CalView.day => [at],
-          CalView.week => [for (var i = 0; i < 7; i++) plusDays(from, i)],
-          _ => (dated.keys.toList()..sort()),
-        };
-        // Days already gone where everything got done: no need to scroll past them first.
-        final foldable = [
-          for (final d in days)
-            if (d.compareTo(today) < 0 &&
-                (dated[d] ?? const []).every((e) => isDone(e.$2)))
-              d,
+        // The days on show: one week, or the month's weeks from Monday.
+        final first = month
+            ? weekStart(todayISO(DateTime(d.year, d.month, 1)))
+            : weekStart(at);
+        final last = month
+            ? plusDays(weekStart(todayISO(DateTime(d.year, d.month + 1, 0))), 6)
+            : plusDays(first, 6);
+        final days = <String>[
+          for (var x = first; x.compareTo(last) <= 0; x = plusDays(x, 1)) x,
         ];
+        final late = at == today
+            ? [
+                for (final e in dated.entries)
+                  if (e.key.compareTo(today) < 0)
+                    ...e.value.where((x) => !isDone(x.$2)),
+              ]
+            : <(TodoList, Task)>[];
+        final todays = [...?dated[at]]
+          ..sort((a, b) => (isDone(a.$2) ? 1 : 0) - (isDone(b.$2) ? 1 : 0));
 
-        Widget row(TodoList l, Task t) {
-          final done = isDone(t);
-          final lateT =
-              !done &&
-              (t['due'] as String?) != null &&
-              (t['due'] as String).compareTo(today) < 0;
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: GestureDetector(
-              onLongPress: () => plan(l.id, t),
-              child: Container(
-                margin: const EdgeInsets.only(right: 4, bottom: 4),
-                decoration: BoxDecoration(
-                  color: done
-                      ? Color.lerp(Fill.cream, tone.ground, .35)
-                      : listColor(l.id),
-                  border: Border.all(color: Fill.black, width: 2.5),
-                  boxShadow: done
-                      ? null
-                      : [
-                          BoxShadow(
-                            color: tone.shadow,
-                            offset: const Offset(4, 4),
-                          ),
-                        ],
-                ),
-                child: InkWell(
-                  onTap: () =>
-                      openTask(context, store, l.id, t['id'] as String),
-                  child: Row(
+        Widget dayCell(String day) {
+          final items = dated[day] ?? const [];
+          final chosen = day == at;
+          final outside = month && dayOf(day).month != d.month;
+          final hasLate =
+              day.compareTo(today) < 0 && items.any((x) => !isDone(x.$2));
+          return Expanded(
+            child: Semantics(
+              button: true,
+              selected: chosen,
+              label:
+                  '${_wdFull[weekdayOf(day)]} ${dayOf(day).day} ${_months[dayOf(day).month - 1]}, ${items.length} tasks',
+              excludeSemantics: true,
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () => setState(() => at = day),
+                child: SizedBox(
+                  height: 58,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      TickBox(
-                        done: done,
-                        onFill: true,
-                        size: 22,
-                        locked: waiting(t, today),
-                        onTap: () => store.toggle(l.id, t['id'] as String),
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 150),
+                        width: 40,
+                        height: 40,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: chosen ? Fill.lime : null,
+                          shape: BoxShape.circle,
+                          border: day == today && !chosen
+                              ? Border.all(color: tone.ink, width: 2)
+                              : chosen
+                              ? Border.all(color: Fill.black, width: 2)
+                              : null,
+                        ),
+                        child: Text(
+                          '${dayOf(day).day}',
+                          style: label(
+                            size: 16,
+                            color: chosen
+                                ? Fill.black
+                                : outside
+                                ? tone.ink2.withValues(alpha: .5)
+                                : tone.ink,
+                          ),
+                        ),
                       ),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '${t['at'] != null ? '${t['at']}  ' : ''}${t['title']}',
-                                style:
-                                    body(
-                                      size: 15.5,
-                                      weight: FontWeight.w700,
-                                      color: Fill.black,
-                                    ).copyWith(
-                                      decoration: done
-                                          ? TextDecoration.lineThrough
-                                          : null,
-                                      decorationColor: Fill.black,
-                                    ),
-                              ),
-                              Text(
-                                l.name.toUpperCase() +
-                                    (lateT
-                                        ? ' · ${relDue(t['due'] as String, today)}'
-                                        : ''),
-                                style: body(
-                                  size: 12.5,
-                                  weight: FontWeight.w600,
-                                  color: lateT
-                                      ? Fill.hot
-                                      : Fill.black.withValues(alpha: .65),
+                      const SizedBox(height: 4),
+                      // Up to three dots in their lists' colours; red when something's late there.
+                      SizedBox(
+                        height: 6,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            for (final (l, _) in items.take(3))
+                              Container(
+                                width: 6,
+                                height: 6,
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 1.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: hasLate ? Fill.hot : listColor(l.id),
+                                  shape: BoxShape.circle,
                                 ),
                               ),
-                            ],
-                          ),
+                          ],
                         ),
                       ),
-                      if (t['est'] is num)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 10),
-                          child: Tag(fmtMinutes(t['est'] as num)),
-                        ),
                     ],
                   ),
                 ),
@@ -335,350 +331,297 @@ class _CalendarPageState extends State<CalendarPage> {
           );
         }
 
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 120),
-          children: [
-            Text(heading.toUpperCase(), style: display(52, color: tone.ink)),
-            const SizedBox(height: 8),
-            Text(
-              [
-                '$planned planned $period',
-                if (done > 0) '$done done',
-                if (late > 0) '$late late',
-                if (tray.isNotEmpty) '${tray.length} to plan',
-              ].join(' · '),
-              style: body(size: 17, weight: FontWeight.w700, color: tone.ink),
+        Widget row(TodoList l, Task t, {bool tray = false}) {
+          final done = isDone(t);
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Material(
+              color: listColor(l.id),
+              child: InkWell(
+                onTap: () => openTask(
+                  context,
+                  store,
+                  l.id,
+                  t['id'] as String,
+                  fill: listColor(l.id),
+                ),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 60),
+                  padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: Fill.black, width: 2.5),
+                  ),
+                  child: Row(
+                    children: [
+                      if (!tray)
+                        TickBox(
+                          done: done,
+                          size: 24,
+                          onTap: () => store.toggle(l.id, t['id'] as String),
+                        )
+                      else
+                        const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              t['title'] as String? ?? '',
+                              style: label(size: 15.5, color: Fill.black)
+                                  .copyWith(
+                                    decoration: done
+                                        ? TextDecoration.lineThrough
+                                        : null,
+                                  ),
+                            ),
+                            Text(
+                              [
+                                l.name.toUpperCase(),
+                                if (t['est'] is num)
+                                  fmtMinutes(t['est'] as num),
+                                if (late.any((x) => x.$2 == t))
+                                  relDue(t['due'] as String, today),
+                              ].join(' · '),
+                              style: body(
+                                size: 12.5,
+                                weight: FontWeight.w600,
+                                color: Fill.black.withValues(alpha: .65),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      // On the tray: put it on the chosen day. On a day: move it to another.
+                      Semantics(
+                        button: true,
+                        label: tray
+                            ? 'Plan for ${_wd[weekdayOf(at)]} ${dayOf(at).day}'
+                            : 'Move to another day',
+                        excludeSemantics: true,
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => tray ? planHere(l, t) : plan(l.id, t),
+                          child: Container(
+                            width: 44,
+                            height: 44,
+                            margin: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: tray ? Fill.lime : Fill.cream,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Fill.black, width: 2),
+                            ),
+                            child: Icon(
+                              tray
+                                  ? LucideIcons.calendarPlus
+                                  : LucideIcons.calendarArrowUp,
+                              size: 20,
+                              color: Fill.black,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
-            const SizedBox(height: 14),
+          );
+        }
+
+        Widget heading(
+          IconData icon,
+          String text, {
+          Color? color,
+          int? count,
+        }) => Padding(
+          padding: const EdgeInsets.only(top: 10, bottom: 10),
+          child: Row(
+            children: [
+              Icon(icon, size: 20, color: color ?? tone.ink),
+              const SizedBox(width: 8),
+              Text(text, style: label(size: 16, color: color ?? tone.ink)),
+              if (count != null) ...[
+                const SizedBox(width: 8),
+                Text('$count', style: label(size: 14, color: tone.ink2)),
+              ],
+            ],
+          ),
+        );
+
+        final shownTray = allToPlan ? tray : tray.take(5).toList();
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
+          children: [
+            // Month and year; last / next; back to today; the eye; the list; week or month.
             Row(
               children: [
-                Tile(
-                  fill: Fill.butter,
-                  label: 'Previous ${view.name}',
-                  onTap: () => shift(-1),
-                  child: const Icon(LucideIcons.chevronLeft, size: 22),
+                IconButton(
+                  tooltip: month ? 'Last month' : 'Last week',
+                  onPressed: () => shift(-1),
+                  icon: Icon(LucideIcons.chevronLeft, color: tone.ink),
                 ),
-                const SizedBox(width: 6),
-                Tile(
-                  fill: Fill.butter,
-                  label: 'Go to today',
-                  onTap: () => setState(() => at = today),
-                  child: const Icon(LucideIcons.calendarCheck, size: 22),
+                Expanded(
+                  child: Text(
+                    '${_months[d.month - 1]}${d.year == DateTime.now().year ? '' : ' ${d.year}'}'
+                        .toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: display(32, color: tone.ink),
+                  ),
                 ),
-                const SizedBox(width: 6),
-                Tile(
-                  fill: Fill.butter,
-                  label: 'Next ${view.name}',
-                  onTap: () => shift(1),
-                  child: const Icon(LucideIcons.chevronRight, size: 22),
+                IconButton(
+                  tooltip: month ? 'Next month' : 'Next week',
+                  onPressed: () => shift(1),
+                  icon: Icon(LucideIcons.chevronRight, color: tone.ink),
                 ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                if (at != today)
+                  Tile(
+                    fill: Fill.butter,
+                    label: 'Go to today',
+                    onTap: () => setState(() => at = today),
+                    child: const Icon(
+                      LucideIcons.calendarCheck,
+                      size: 20,
+                      color: Fill.black,
+                    ),
+                  ),
                 const Spacer(),
-                // Finished tasks on the days, or not (web Open / All).
                 Tile(
                   fill: showDone ? Fill.lime : tone.ground,
                   label: showDone
                       ? 'Hide finished tasks'
                       : 'Show finished tasks',
-                  onTap: () => setShowDone(!showDone),
+                  onTap: () {
+                    setState(() => showDone = !showDone);
+                    remember('calendarAll', showDone);
+                  },
                   child: Icon(
                     showDone ? LucideIcons.eye : LucideIcons.eyeOff,
-                    size: 22,
+                    size: 20,
                     color: showDone ? Fill.black : tone.ink,
                   ),
                 ),
                 const SizedBox(width: 6),
-                PopupMenuButton<CalView>(
-                  tooltip: 'View',
-                  color: tone.raise,
-                  shape: const Border.fromBorderSide(keyline),
-                  onSelected: (v) => setState(() => view = v),
-                  itemBuilder: (_) => [
-                    for (final v in CalView.values)
-                      PopupMenuItem(
-                        value: v,
-                        height: 48,
-                        child: Row(
-                          children: [
-                            Icon(_viewIcon[v], color: tone.ink),
-                            const SizedBox(width: 12),
-                            Text(
-                              '${v.name[0].toUpperCase()}${v.name.substring(1)}',
-                              style: label(color: tone.ink),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    decoration: BoxDecoration(
-                      color: Fill.lime,
-                      border: Border.all(color: Fill.black, width: 2.5),
+                if (store.lists.length > 1) ...[
+                  Tile(
+                    fill: only == null ? tone.ground : listColor(only!),
+                    label: only == null ? 'All lists' : 'One list',
+                    onTap: pickList,
+                    child: Icon(
+                      LucideIcons.listFilter,
+                      size: 20,
+                      color: only == null ? tone.ink : Fill.black,
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Semantics(
-                          label: 'View: ${view.name}',
-                          child: Icon(
-                            _viewIcon[view],
-                            color: Fill.black,
-                            size: 22,
-                          ),
-                        ),
-                        const Icon(
-                          Icons.expand_more_rounded,
-                          color: Fill.black,
-                        ),
-                      ],
-                    ),
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                Tile(
+                  fill: tone.ground,
+                  label: month ? 'Show a week' : 'Show the month',
+                  onTap: () {
+                    setState(() => month = !month);
+                    remember('calendarMonth', month);
+                  },
+                  child: Icon(
+                    month ? LucideIcons.rows3 : LucideIcons.layoutGrid,
+                    size: 20,
+                    color: tone.ink,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 10),
-            if (store.lists.length > 1)
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
+            const SizedBox(height: 12),
+            // The strip (or month): swipe sideways for the next or last.
+            GestureDetector(
+              onHorizontalDragEnd: (e) {
+                final v = e.primaryVelocity ?? 0;
+                if (v.abs() > 200) shift(v < 0 ? 1 : -1);
+              },
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
+                decoration: BoxDecoration(
+                  color: tone.raise,
+                  border: Border.all(color: tone.hair, width: 2),
+                ),
+                child: Column(
                   children: [
-                    Pick(
-                      'All lists',
-                      fill: Fill.lime,
-                      on: only == null,
-                      onTap: () => setState(() => only = null),
+                    Row(
+                      children: [
+                        for (final w in _wd)
+                          Expanded(
+                            child: Center(
+                              child: Text(
+                                w[0],
+                                style: label(size: 12.5, color: tone.ink2),
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
-                    for (final l in store.lists) ...[
-                      const SizedBox(width: 6),
-                      Pick(
-                        l.name.toUpperCase(),
-                        fill: listColor(l.id),
-                        on: only == l.id,
-                        onTap: () => setState(() => only = l.id),
+                    const SizedBox(height: 4),
+                    for (var i = 0; i < days.length; i += 7)
+                      Row(
+                        children: [
+                          for (final x in days.sublist(i, i + 7)) dayCell(x),
+                        ],
                       ),
-                    ],
                   ],
                 ),
               ),
-            const SizedBox(height: 16),
-            if (view == CalView.year)
-              for (var m = 1; m <= 12; m++)
-                () {
-                  final key = '${d.year}-${m.toString().padLeft(2, '0')}';
-                  final n = all
-                      .where((e) => (e.$2['due'] as String).startsWith(key))
-                      .toList();
-                  return InkWell(
-                    onTap: () => setState(() {
-                      view = CalView.month;
-                      at = '$key-01';
-                    }),
-                    child: Container(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
-                      ),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: tone.hair, width: 2.5),
-                        color: key == today.substring(0, 7) ? tone.raise : null,
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              _months[m - 1],
-                              style: label(size: 16, color: tone.ink),
-                            ),
-                          ),
-                          Text(
-                            '${n.length} planned · ${n.where((e) => isDone(e.$2)).length} done',
-                            style: body(size: 14, color: tone.ink2),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }()
-            else if (days.isEmpty)
-              Text(
-                'Nothing planned $period. Plan something from the tray below.',
-                style: body(color: tone.ink2),
+            ),
+            const SizedBox(height: 8),
+            // The chosen day.
+            heading(
+              at == today ? LucideIcons.sun : LucideIcons.calendar,
+              '${at == today ? 'Today · ' : ''}${_wdFull[weekdayOf(at)]} ${dayOf(at).day} ${_months[dayOf(at).month - 1]}',
+            ),
+            if (late.isNotEmpty) ...[
+              heading(
+                LucideIcons.alarmClock,
+                'Late',
+                color: Fill.hot,
+                count: late.length,
+              ),
+              for (final (l, t) in late) row(l, t),
+              const SizedBox(height: 6),
+            ],
+            if (todays.isEmpty && late.isEmpty)
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 22),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  border: Border.all(color: tone.hair, width: 2),
+                ),
+                child: Column(
+                  children: [
+                    Icon(LucideIcons.coffee, size: 28, color: tone.ink2),
+                    const SizedBox(height: 6),
+                    Text('Free', style: label(size: 15, color: tone.ink2)),
+                  ],
+                ),
               )
-            else ...[
-              if (!showPast && foldable.length > 1)
-                InkWell(
-                  onTap: () => setState(() => showPast = true),
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: tone.hair, width: 2.5),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            '${_wd[weekdayOf(foldable.first)]} ${dayOf(foldable.first).day} – ${_wd[weekdayOf(foldable.last)]} ${dayOf(foldable.last).day} · ${showDone ? '${foldable.fold(0, (n, d) => n + (dated[d]?.length ?? 0))} done' : 'past days'}',
-                            style: label(size: 14.5, color: tone.ink2),
-                          ),
-                        ),
-                        Icon(Icons.expand_more_rounded, color: tone.ink2),
-                      ],
-                    ),
+            else
+              for (final (l, t) in todays) row(l, t),
+            // Tasks with no day: one tap puts one on the chosen day.
+            if (tray.isNotEmpty) ...[
+              const SizedBox(height: 18),
+              heading(LucideIcons.inbox, 'To plan', count: tray.length),
+              for (final (l, t) in shownTray) row(l, t, tray: true),
+              if (tray.length > shownTray.length)
+                TextButton(
+                  style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                  onPressed: () => setState(() => allToPlan = true),
+                  child: Text(
+                    'Show all ${tray.length}',
+                    style: label(color: tone.ink),
                   ),
                 ),
-              for (final day in days)
-                if (showPast || foldable.length < 2 || !foldable.contains(day))
-                  Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.fromLTRB(12, 10, 10, 6),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: tone.hair, width: 2.5),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          color: day == today ? Fill.lime : null,
-                          child: Text(
-                            '${_wd[weekdayOf(day)]} ${dayOf(day).day}',
-                            style: label(
-                              size: 15,
-                              color: day == today ? Fill.black : tone.ink,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        if ((dated[day] ?? const []).isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 6),
-                            child: Text(
-                              'Free',
-                              style: body(size: 14, color: tone.ink2),
-                            ),
-                          )
-                        else
-                          for (final (l, t) in dated[day]!) row(l, t),
-                      ],
-                    ),
-                  ),
             ],
-            const SizedBox(height: 14),
-            DashedBox(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        'TO PLAN',
-                        style: label(
-                          size: 15,
-                          color: tone.ink,
-                        ).copyWith(letterSpacing: 1),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        color: Fill.lime,
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        child: Text(
-                          '${tray.length}',
-                          style: label(color: Fill.black),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    tray.isEmpty ? 'Everything open has a day.' : 'Tap Plan to give one a day. Hold a planned task to move it.',
-                    style: body(size: 14, color: tone.ink2),
-                  ),
-                  const SizedBox(height: 10),
-                  for (final (l, t) in tray)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Container(
-                        margin: const EdgeInsets.only(right: 4, bottom: 4),
-                        decoration: BoxDecoration(
-                          color: listColor(l.id),
-                          border: Border.all(color: Fill.black, width: 2.5),
-                          boxShadow: [
-                            BoxShadow(
-                              color: tone.shadow,
-                              offset: const Offset(4, 4),
-                            ),
-                          ],
-                        ),
-                        child: InkWell(
-                          onTap: () =>
-                              openTask(context, store, l.id, t['id'] as String),
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        t['title'] as String,
-                                        style: body(
-                                          size: 15.5,
-                                          weight: FontWeight.w700,
-                                          color: Fill.black,
-                                        ),
-                                      ),
-                                      Text(
-                                        l.name.toUpperCase(),
-                                        style: body(
-                                          size: 12.5,
-                                          weight: FontWeight.w600,
-                                          color: Fill.black.withValues(
-                                            alpha: .65,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                TextButton.icon(
-                                  style: TextButton.styleFrom(
-                                    backgroundColor: Fill.cream,
-                                    foregroundColor: Fill.black,
-                                    shape: const RoundedRectangleBorder(
-                                      side: BorderSide(
-                                        color: Fill.black,
-                                        width: 2,
-                                      ),
-                                    ),
-                                  ),
-                                  onPressed: () => plan(l.id, t),
-                                  icon: const Icon(
-                                    Icons.event_rounded,
-                                    size: 16,
-                                  ),
-                                  label: Text(
-                                    'Plan',
-                                    style: label(size: 13.5, color: Fill.black),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
           ],
         );
       },
