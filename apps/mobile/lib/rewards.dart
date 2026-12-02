@@ -33,7 +33,6 @@ class _RewardsPageState extends State<RewardsPage> {
   Store get store => widget.store;
   final title = TextEditingController();
   final cost = TextEditingController(text: '100');
-  int shownClaims = 8;
 
   @override
   void dispose() {
@@ -150,6 +149,188 @@ class _RewardsPageState extends State<RewardsPage> {
     }
   }
 
+  // A new reward: a name and a price (small, medium, big, in tasks like yours), in a sheet.
+  Future<void> add(int perTask) async {
+    title.clear();
+    cost.text = '${perTask * 10}';
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) {
+          final t = Tone.of(ctx);
+          final price = int.tryParse(cost.text.trim()) ?? 0;
+          return Padding(
+            padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + bottomInset(ctx)),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('NEW REWARD', style: display(30, color: t.ink)),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: title,
+                  autofocus: true,
+                  maxLength: 80,
+                  textCapitalization: TextCapitalization.sentences,
+                  style: body(color: t.ink),
+                  decoration: const InputDecoration(
+                    hintText: 'Cheat meal, 20 min Instagram…',
+                    counterText: '',
+                    prefixIcon: Icon(LucideIcons.gift),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    for (final (name, n) in [
+                      ('Small', 3),
+                      ('Medium', 10),
+                      ('Big', 30),
+                    ]) ...[
+                      Expanded(
+                        child: Pick(
+                          '$name · ${perTask * n}',
+                          fill: Fill.butter,
+                          on: price == perTask * n,
+                          onTap: () => set(() => cost.text = '${perTask * n}'),
+                        ),
+                      ),
+                      if (n != 30) const SizedBox(width: 6),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: cost,
+                  keyboardType: TextInputType.number,
+                  style: body(color: t.ink),
+                  onChanged: (_) => set(() {}),
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(LucideIcons.zap),
+                    suffixText:
+                        'XP · about ${(price / perTask).round().clamp(1, 1 << 30)} tasks',
+                  ),
+                ),
+                const SizedBox(height: 14),
+                StickerButton(
+                  label: 'Add reward',
+                  icon: Icons.add_rounded,
+                  fill: Fill.lime,
+                  expand: true,
+                  onTap: () {
+                    if (title.text.trim().isEmpty ||
+                        price < 1 ||
+                        price > 100000) {
+                      return say(
+                        ctx,
+                        'Give it a name and a price from 1 to 100,000 XP.',
+                      );
+                    }
+                    store.changeGoals(
+                      (xs) => [
+                        ...xs,
+                        {
+                          't': 'reward',
+                          'id': uid(16),
+                          'title': title.text.trim(),
+                          'cost': price,
+                        },
+                      ],
+                    );
+                    Navigator.pop(ctx);
+                  },
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  // A reward tapped: claim it (when there's enough), change it, or see how far off it is.
+  Future<void> open(Item r, int xp, int perTask) async {
+    final c = (r['cost'] as num).toInt();
+    final v = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) {
+        final t = Tone.of(ctx);
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Icon(LucideIcons.gift, color: t.ink),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        (r['title'] as String).toUpperCase(),
+                        style: display(30, color: t.ink),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  xp >= c
+                      ? 'Costs $c XP. You have $xp.'
+                      : '${c - xp} XP to go: about ${((c - xp) / perTask).ceil().clamp(1, 1 << 30)} more tasks.',
+                  style: body(size: 15.5, color: t.ink2),
+                ),
+                const SizedBox(height: 16),
+                if (xp >= c)
+                  StickerButton(
+                    label: 'Claim it',
+                    icon: LucideIcons.gift,
+                    fill: Fill.lime,
+                    expand: true,
+                    onTap: () => Navigator.pop(ctx, 'claim'),
+                  ),
+                const SizedBox(height: 8),
+                TextButton.icon(
+                  style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                  onPressed: () => Navigator.pop(ctx, 'edit'),
+                  icon: Icon(LucideIcons.pencil, color: t.ink, size: 18),
+                  label: Text('Change or delete', style: label(color: t.ink)),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (!mounted) return;
+    if (v == 'claim') claim(r);
+    if (v == 'edit') edit(r, perTask);
+  }
+
+  Future<void> history(List<Item> mine) => showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (ctx) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: .7,
+      builder: (ctx, sc) => ListView(
+        controller: sc,
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        children: [
+          Text('HISTORY', style: display(30, color: Tone.of(ctx).ink)),
+          const SizedBox(height: 10),
+          _Ledger(rows: mine.take(200).toList()),
+        ],
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final tone = Tone.of(context);
@@ -166,347 +347,203 @@ class _RewardsPageState extends State<RewardsPage> {
         final thisWeek = mine
             .where((w) => w['spend'] != true && (w['at'] as num) > weekAgo)
             .fold<num>(0, (n, w) => n + (w['xp'] as num));
-        final rewards = store.rewards;
+        final rewards = [...store.rewards]
+          ..sort((a, b) => (a['cost'] as num).compareTo(b['cost'] as num));
         final earned = mine.where((w) => w['spend'] != true).take(30).toList();
         final perTask = earned.isEmpty
             ? 15
             : (earned.fold<num>(0, (n, w) => n + (w['xp'] as num)) /
                       earned.length)
-                  .round();
-        final ready = rewards.where((r) => xp >= (r['cost'] as num)).toList();
-        final saving = rewards.where((r) => xp < (r['cost'] as num)).toList();
+                  .round()
+                  .clamp(1, 1 << 30);
         final ideasLeft = _ideas
             .where((i) => !rewards.any((r) => r['title'] == i.$1))
             .toList();
-        final price = int.tryParse(cost.text.trim()) ?? 0;
-        final spends = mine.where((w) => w['spend'] == true).toList();
 
-        Widget card(Item r) {
+        // A reward as a tile: its name, a bar toward its price, the price; lime-ringed when it's ready.
+        Widget tile(Item r) {
           final c = (r['cost'] as num).toInt();
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 14),
-            child: GestureDetector(
-              onTap: () => edit(r, perTask),
-              child: Sticker(
-                fill: goalFill(r['id'] as String),
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(
-                          LucideIcons.gift,
-                          size: 18,
-                          color: Fill.black,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            r['title'] as String,
-                            style: body(
-                              size: 18,
-                              weight: FontWeight.w800,
-                              color: Fill.black,
-                            ),
-                          ),
-                        ),
-                        Tag('$c', icon: LucideIcons.zap),
-                      ],
+          final ready = xp >= c;
+          return Semantics(
+            button: true,
+            label:
+                '${r['title']}, $c XP${ready ? ', ready to claim' : ', ${c - xp} to go'}',
+            excludeSemantics: true,
+            child: Material(
+              color: goalFill(r['id'] as String),
+              child: InkWell(
+                onTap: () => open(r, xp, perTask),
+                child: Container(
+                  height: 132,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    border: Border.all(
+                      color: Fill.black,
+                      width: ready ? 4 : 2.5,
                     ),
-                    if (xp < c) ...[
-                      const SizedBox(height: 10),
-                      StickBar(xp <= 0 ? 0 : xp / c),
-                      const SizedBox(height: 6),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            ready ? LucideIcons.gift : LucideIcons.lock,
+                            size: 20,
+                            color: Fill.black,
+                          ),
+                          const Spacer(),
+                          const Icon(
+                            LucideIcons.zap,
+                            size: 14,
+                            color: Fill.black,
+                          ),
+                          Text('$c', style: label(size: 14, color: Fill.black)),
+                        ],
+                      ),
+                      const Spacer(),
                       Text(
-                        '${c - xp} XP to go · about ${((c - xp) / perTask).ceil().clamp(1, 1 << 30)} task${((c - xp) / perTask).ceil() == 1 ? '' : 's'}',
-                        style: body(
-                          size: 13.5,
-                          weight: FontWeight.w600,
-                          color: Fill.black.withValues(alpha: .75),
+                        r['title'] as String,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: label(size: 15, color: Fill.black),
+                      ),
+                      const SizedBox(height: 8),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: c <= 0 ? 1 : (xp / c).clamp(0, 1).toDouble(),
+                          minHeight: 7,
+                          color: Fill.black,
+                          backgroundColor: Fill.black.withValues(alpha: .15),
                         ),
                       ),
                     ],
-                    if (xp >= c) ...[
-                      const SizedBox(height: 10),
-                      StickerButton(
-                        label: 'Claim',
-                        icon: LucideIcons.gift,
-                        fill: Fill.cream,
-                        shadow: Fill.black,
-                        onTap: () => claim(r),
-                      ),
-                    ],
-                  ],
+                  ),
                 ),
               ),
             ),
           );
         }
 
-        final ideas = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 120),
           children: [
-            rewards.isNotEmpty
-                ? const SideHead('More ideas')
-                : Padding(
-                    padding: const EdgeInsets.only(top: 22, bottom: 12),
-                    child: Text(
-                      'PICK A TREAT.',
-                      style: display(36, color: tone.ink),
+            pageHead(
+              context,
+              'REWARDS',
+              addLabel: 'New reward',
+              onAdd: () => add(perTask),
+              onInfo: () => infoSheet(context, 'How a task earns XP', const [
+                (LucideIcons.circleCheck, '5 for finishing it'),
+                (LucideIcons.timer, '+1 every 5 minutes it takes (up to 4 h)'),
+                (
+                  LucideIcons.dumbbell,
+                  '+3 / +6 / +10 / +15 for S, M, L, XL effort',
+                ),
+                (LucideIcons.flag, '+6 / +3 for high or medium priority'),
+                (LucideIcons.calendarCheck, '+4 done on or before its day'),
+                (LucideIcons.listChecks, '+2 a step (up to 10)'),
+                (LucideIcons.target, '+5 toward a goal'),
+              ]),
+              extra: [
+                if (mine.isNotEmpty) ...[
+                  Semantics(
+                    button: true,
+                    label: 'History',
+                    excludeSemantics: true,
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () => history(mine),
+                      child: Container(
+                        width: 52,
+                        height: 52,
+                        decoration: BoxDecoration(
+                          color: tone.ground,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Fill.black, width: 2.5),
+                        ),
+                        child: Icon(LucideIcons.history, color: tone.ink),
+                      ),
                     ),
                   ),
-            for (final (i, (idea, n, fill)) in ideasLeft.indexed)
-              StarterCard(
-                title: idea,
-                note: 'About $n tasks · ${perTask * n} XP',
-                fill: fill,
-                tilt: rewards.isEmpty ? (i.isEven ? -1 : 1) : 0,
-                onTap: () => store.changeGoals(
-                  (xs) => [
-                    ...xs,
-                    {
-                      't': 'reward',
-                      'id': uid(16),
-                      'title': idea,
-                      'cost': perTask * n,
-                    },
-                  ],
-                ),
-              ),
-          ],
-        );
-
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 120),
-          children: [
-            Text('REWARDS', style: display(56, color: tone.ink)),
+                  const SizedBox(width: 8),
+                ],
+              ],
+            ),
             const SizedBox(height: 14),
+            // What you have to spend, and this week's gain.
             Row(
               children: [
-                Expanded(
-                  child: Sticker(
-                    fill: Fill.lime,
-                    padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(
-                              LucideIcons.zap,
-                              size: 14,
-                              color: Fill.black,
-                            ),
-                            const SizedBox(width: 4),
-                            Text('TO SPEND', style: label12(Fill.black)),
-                          ],
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Fill.lime,
+                    borderRadius: BorderRadius.circular(40),
+                    border: Border.all(color: Fill.black, width: 2.5),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(LucideIcons.zap, color: Fill.black),
+                      const SizedBox(width: 6),
+                      Semantics(
+                        label: '$xp XP to spend',
+                        child: Text(
+                          '$xp',
+                          style: display(40, color: Fill.black),
                         ),
-                        Text.rich(
-                          TextSpan(
-                            children: [
-                              TextSpan(
-                                text: '$xp',
-                                style: display(46, color: Fill.black),
-                              ),
-                              TextSpan(
-                                text: ' XP',
-                                style: label(size: 18, color: Fill.black),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Sticker(
-                    fill: Fill.cyan,
-                    padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('THIS WEEK', style: label12(Fill.black)),
-                        Text.rich(
-                          TextSpan(
-                            children: [
-                              TextSpan(
-                                text: '+${thisWeek.round()}',
-                                style: display(46, color: Fill.black),
-                              ),
-                              TextSpan(
-                                text: ' earned',
-                                style: label(size: 18, color: Fill.black),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                const SizedBox(width: 12),
+                Icon(LucideIcons.trendingUp, color: tone.ink2, size: 20),
+                const SizedBox(width: 6),
+                Text(
+                  '+${thisWeek.round()} this week',
+                  style: label(size: 15, color: tone.ink2),
                 ),
               ],
             ),
-            if (rewards.isEmpty) ideas,
-            if (ready.isNotEmpty) ...[
-              const SideHead('Ready to claim'),
-              for (final r in ready) card(r),
+            if (rewards.isNotEmpty) ...[
+              iconHead(
+                context,
+                LucideIcons.gift,
+                'Yours',
+                count: rewards.length,
+              ),
+              tileGrid([for (final r in rewards) tile(r)]),
             ],
-            if (saving.isNotEmpty) ...[
-              const SideHead('Saving up for'),
-              for (final r in saving) card(r),
-            ],
-            if (rewards.isNotEmpty && ideasLeft.isNotEmpty) ideas,
-            const SizedBox(height: 18),
-            DashedBox(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('A REWARD', style: label12(tone.ink)),
-                  const SizedBox(height: 6),
-                  TextField(
-                    controller: title,
-                    maxLength: 80,
-                    style: body(color: tone.ink),
-                    decoration: const InputDecoration(
-                      hintText: 'Cheat meal, 20 min Instagram…',
-                      counterText: '',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text('COSTS (XP)', style: label12(tone.ink)),
-                  const SizedBox(height: 6),
-                  TextField(
-                    controller: cost,
-                    keyboardType: TextInputType.number,
-                    style: body(color: tone.ink),
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (final (name, n) in [
-                        ('Small', 3),
-                        ('Medium', 10),
-                        ('Big', 30),
-                      ])
-                        Pick(
-                          '$name · ${perTask * n}',
-                          fill: Fill.butter,
-                          on: price == perTask * n,
-                          onTap: () =>
-                              setState(() => cost.text = '${perTask * n}'),
-                        ),
-                    ],
-                  ),
-                  if (price >= 1)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 10),
-                      child: Text(
-                        'About ${(price / perTask).round().clamp(1, 1 << 30)} task${(price / perTask).round() == 1 ? '' : 's'}'
-                        '${thisWeek > 0 ? ' · about ${(price / (thisWeek / 7)).ceil().clamp(1, 1 << 30)} days at this week\'s pace' : ''}'
-                        '${earned.isNotEmpty ? ', at $perTask XP a task, your average.' : ', at about 15 XP a task.'}',
-                        style: body(size: 14, color: tone.ink2),
-                      ),
-                    ),
-                  Theme(
-                    data: Theme.of(context)
-                        .copyWith(dividerColor: Colors.transparent),
-                    child: ExpansionTile(
-                      tilePadding: EdgeInsets.zero,
-                      iconColor: tone.ink,
-                      collapsedIconColor: tone.ink,
-                      title: Text(
-                        'How a task earns XP',
-                        style: label(color: tone.ink),
-                      ),
-                      expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        for (final (b, rest) in [
-                          ('5', 'for finishing it'),
-                          (
-                            '+1',
-                            'every 5 minutes it\'s estimated to take (up to 4 h)',
-                          ),
-                          ('+3 / +6 / +10 / +15', 'for S, M, L, XL effort'),
-                          ('+6 / +3', 'high or medium priority'),
-                          ('+4', 'done on or before its day'),
-                          ('+2', 'a step (up to 10)'),
-                          ('+5', 'toward a goal'),
-                        ])
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 4),
-                            child: Text.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: '$b ',
-                                    style: label(color: tone.ink),
-                                  ),
-                                  TextSpan(
-                                    text: rest,
-                                    style: body(size: 14.5, color: tone.ink),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
+            if (ideasLeft.isNotEmpty) ...[
+              iconHead(
+                context,
+                LucideIcons.sparkles,
+                rewards.isEmpty ? 'Pick a treat' : 'Ideas',
+              ),
+              tileGrid([
+                for (final (idea, n, fill) in ideasLeft)
+                  StarterTile(
+                    icon: LucideIcons.gift,
+                    title: idea,
+                    note: '≈ $n tasks · ${perTask * n} XP',
+                    fill: fill,
+                    onTap: () => store.changeGoals(
+                      (xs) => [
+                        ...xs,
+                        {
+                          't': 'reward',
+                          'id': uid(16),
+                          'title': idea,
+                          'cost': perTask * n,
+                        },
                       ],
                     ),
                   ),
-                  StickerButton(
-                    label: 'Add reward',
-                    icon: Icons.add_rounded,
-                    fill: Fill.lime,
-                    expand: true,
-                    onTap: () {
-                      if (title.text.trim().isEmpty ||
-                          price < 1 ||
-                          price > 100000) {
-                        return say(
-                          context,
-                          'Give it a name and a price from 1 to 100,000 XP.',
-                        );
-                      }
-                      store.changeGoals(
-                        (xs) => [
-                          ...xs,
-                          {
-                            't': 'reward',
-                            'id': uid(16),
-                            'title': title.text.trim(),
-                            'cost': price,
-                          },
-                        ],
-                      );
-                      title.clear();
-                      FocusScope.of(context).unfocus();
-                    },
-                  ),
-                ],
-              ),
-            ),
-            if (mine.isNotEmpty) ...[
-              const SideHead('Recent'),
-              _Ledger(rows: mine.take(5).toList()),
-            ],
-            if (spends.isNotEmpty) ...[
-              SideHead(
-                'Claimed · ${spends.fold<num>(0, (n, w) => n - (w['xp'] as num))} XP',
-              ),
-              _Ledger(rows: spends.take(shownClaims).toList()),
-              if (spends.length > shownClaims)
-                TextButton(
-                  onPressed: () => setState(() => shownClaims += 10),
-                  child: Text(
-                    'Show ${(spends.length - shownClaims).clamp(0, 10)} more',
-                    style: label(color: tone.ink),
-                  ),
-                ),
+              ]),
             ],
           ],
         );

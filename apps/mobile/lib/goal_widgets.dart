@@ -104,7 +104,14 @@ Future<void> openGoalDialog(
   ),
 );
 
-// ── The Goals page ──
+// ── The Goals page: a title with info and +, your goals as rows (by list), reached ones folded, then ideas ──
+const _kindIcon = {
+  'habit': LucideIcons.repeat,
+  'daily': LucideIcons.glassWater,
+  'target': LucideIcons.trendingUp,
+  'outcome': LucideIcons.flag,
+};
+
 class GoalsPage extends StatelessWidget {
   const GoalsPage({super.key, required this.store, required this.onOpenList});
   final Store store;
@@ -135,254 +142,110 @@ class GoalsPage extends StatelessWidget {
             open.where((g) => !lists.any((l) => l.id == g['list'])).toList(),
           ),
         ].where((x) => x.$4.isNotEmpty).toList();
+        final left = starters
+            .where((s) => !goals.any((g) => g['title'] == s.$1['title']))
+            .toList();
         return ListView(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 120),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 120),
           children: [
-            Text('GOALS', style: display(56, color: tone.ink)),
-            const SizedBox(height: 8),
-            Text(
-              open.isNotEmpty
-                  ? '${open.length} going${achieved.isNotEmpty ? ', ${achieved.length} achieved' : ''}. One small step today counts.'
-                  : 'Pick one thing. Small steps, every one counted.',
-              style: body(size: 18, weight: FontWeight.w700, color: tone.ink),
-            ),
-            const SizedBox(height: 16),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: StickerButton(
-                label: 'New goal',
-                icon: Icons.add_rounded,
-                fill: Fill.lime,
-                onTap: () => openGoalDialog(context, store),
-              ),
-            ),
-            if (goals.isEmpty) ...[const SizedBox(height: 22), _HowItWorks()],
-            for (final (id, name, icon, gs) in groups) ...[
-              if (groups.length > 1)
-                Padding(
-                  padding: const EdgeInsets.only(top: 22, bottom: 4),
-                  child: id.isEmpty
-                      ? SideHead(name)
-                      : Align(
-                          alignment: Alignment.centerLeft,
-                          child: Tile(
-                            fill: listColor(id),
-                            label: 'Open $name',
-                            onTap: () => onOpenList(id),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(listIcon(id, name, icon), size: 17),
-                                const SizedBox(width: 6),
-                                Text(name),
-                              ],
-                            ),
-                          ),
-                        ),
+            pageHead(
+              context,
+              'GOALS',
+              addLabel: 'New goal',
+              onAdd: () => openGoalDialog(context, store),
+              onInfo: () => infoSheet(context, 'How goals work', const [
+                (
+                  LucideIcons.target,
+                  "Pick one thing. Say why it matters, and what you'll do when it gets hard.",
                 ),
-              const SizedBox(height: 10),
-              for (final g in gs)
-                GoalCard(store: store, goal: g, onOpenList: onOpenList),
-            ],
-            if (achieved.isNotEmpty) ...[
-              const SideHead('Achieved'),
-              for (final g in achieved)
-                GoalCard(store: store, goal: g, onOpenList: onOpenList),
-            ],
-            _Starters(
-              store: store,
-              more: goals.isNotEmpty,
-              taken: [for (final g in goals) g['title'] as String],
+                (
+                  LucideIcons.circleCheck,
+                  'Log tiny wins: a tap a day. A quiet week never resets anything.',
+                ),
+                (
+                  LucideIcons.gift,
+                  'Every finished task earns XP; spend it on rewards you choose.',
+                ),
+              ]),
             ),
+            if (open.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 18),
+                child: Row(
+                  children: [
+                    Icon(LucideIcons.target, size: 40, color: tone.ink2),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Text(
+                        'Pick one thing. Small steps, every one counted.',
+                        style: body(
+                          size: 16,
+                          weight: FontWeight.w600,
+                          color: tone.ink2,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            for (final (id, name, icon, gs) in groups) ...[
+              if (groups.length > 1 || id.isNotEmpty)
+                InkWell(
+                  onTap: id.isEmpty ? null : () => onOpenList(id),
+                  child: iconHead(
+                    context,
+                    id.isEmpty
+                        ? LucideIcons.circleDashed
+                        : listIcon(id, name, icon),
+                    name.toUpperCase(),
+                  ),
+                )
+              else
+                const SizedBox(height: 16),
+              for (final g in gs)
+                GoalRow(store: store, goal: g, onOpenList: onOpenList),
+            ],
+            if (achieved.isNotEmpty)
+              Theme(
+                data: Theme.of(context)
+                    .copyWith(dividerColor: Colors.transparent),
+                child: ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  iconColor: tone.ink,
+                  collapsedIconColor: tone.ink,
+                  leading: Icon(LucideIcons.trophy, color: tone.ink),
+                  title: Text(
+                    'Reached · ${achieved.length}',
+                    style: label(size: 16, color: tone.ink),
+                  ),
+                  children: [
+                    for (final g in achieved)
+                      GoalRow(store: store, goal: g, onOpenList: onOpenList),
+                  ],
+                ),
+              ),
+            if (left.isNotEmpty) ...[
+              iconHead(
+                context,
+                LucideIcons.sparkles,
+                open.isEmpty ? 'Start with one' : 'Ideas',
+              ),
+              tileGrid([
+                for (final (g, note, fill) in left)
+                  StarterTile(
+                    icon: _kindIcon[g['kind']] ?? LucideIcons.target,
+                    title: g['title'] as String,
+                    note: note,
+                    fill: fill,
+                    onTap: () => openGoalDialog(context, store, preset: g),
+                  ),
+              ]),
+            ],
           ],
         );
       },
     );
   }
-}
-
-class _HowItWorks extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final t = Tone.of(context);
-    Widget step(int n, String b, String rest) => Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 28,
-            height: 28,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: Fill.lime,
-              border: Border.all(color: Fill.black, width: 2),
-            ),
-            child: Text('$n', style: label(color: Fill.black)),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: '$b ',
-                    style: label(size: 15.5, color: t.ink),
-                  ),
-                  TextSpan(
-                    text: rest,
-                    style: body(size: 15.5, color: t.ink),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-    return Column(
-      children: [
-        step(
-          1,
-          'Pick one thing.',
-          "Say why it matters, and what you'll do when it gets hard.",
-        ),
-        step(
-          2,
-          'Log tiny wins.',
-          'A tap a day. A quiet week never resets anything.',
-        ),
-        step(
-          3,
-          'Treat yourself.',
-          'Every finished task earns XP; spend it on rewards you choose.',
-        ),
-      ],
-    );
-  }
-}
-
-class _Starters extends StatelessWidget {
-  const _Starters({
-    required this.store,
-    required this.more,
-    required this.taken,
-  });
-  final Store store;
-  final bool more;
-  final List<String> taken;
-  @override
-  Widget build(BuildContext context) {
-    final left = starters.where((s) => !taken.contains(s.$1['title'])).toList();
-    if (left.isEmpty) return const SizedBox();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        more
-            ? const SideHead('More ideas')
-            : Padding(
-                padding: const EdgeInsets.only(top: 22, bottom: 12),
-                child: Text(
-                  'START WITH ONE.',
-                  style: display(36, color: Tone.of(context).ink),
-                ),
-              ),
-        for (final (i, (g, note, fill)) in left.indexed)
-          StarterCard(
-            title: g['title'] as String,
-            note: note,
-            fill: fill,
-            tilt: more
-                ? 0
-                : (i.isEven
-                      ? -1
-                      : 1), // once you have goals, the page holds still
-            onTap: () => openGoalDialog(context, store, preset: g),
-          ),
-      ],
-    );
-  }
-}
-
-// A starting point as a tilted sticker with "+ MAKE IT MINE" (goals and rewards).
-class StarterCard extends StatelessWidget {
-  const StarterCard({
-    super.key,
-    required this.title,
-    required this.note,
-    required this.fill,
-    required this.onTap,
-    this.tilt = 0,
-  });
-  final String title, note;
-  final Color fill;
-  final VoidCallback onTap;
-  final int tilt;
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 14),
-    child: Transform.rotate(
-      angle: tilt * .012,
-      child: GestureDetector(
-        onTap: onTap,
-        child: SizedBox(
-          width: double.infinity,
-          child: Sticker(
-            fill: fill,
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: body(
-                    size: 19,
-                    weight: FontWeight.w800,
-                    color: Fill.black,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  note,
-                  style: body(
-                    size: 15,
-                    weight: FontWeight.w600,
-                    color: Fill.black.withValues(alpha: .7),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  color: Fill.black,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.add_rounded,
-                        color: Fill.cream,
-                        size: 16,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'MAKE IT MINE',
-                        style: label(
-                          size: 13,
-                          color: Fill.cream,
-                        ).copyWith(letterSpacing: .5),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
 }
 
 // ── A goal's card ──
@@ -1077,14 +940,22 @@ class LogHistory extends StatelessWidget {
   }
 }
 
-// ── A list's goals, at the top of the list: a small sticker each, with how it's going and a quick log ──
-class ListGoals extends StatelessWidget {
-  const ListGoals({super.key, required this.store, required this.list});
+// ── One goal as a row: its title, a thin bar of how far it's come, how it's going, and a one-tap log ──
+// Tap the row for the whole card (why, plan, history, change) in a sheet.
+class GoalRow extends StatelessWidget {
+  const GoalRow({
+    super.key,
+    required this.store,
+    required this.goal,
+    this.onOpenList,
+  });
   final Store store;
-  final TodoList list;
+  final Item goal;
+  final ValueChanged<String>? onOpenList;
 
   // One tap logs the usual step: a check-in for a habit, one unit for a daily amount. Undo is offered.
-  void quickLog(BuildContext context, Item g) {
+  void quickLog(BuildContext context) {
+    final g = goal;
     final before = store.items;
     store.changeGoals(
       (xs) =>
@@ -1101,6 +972,192 @@ class ListGoals extends StatelessWidget {
     );
   }
 
+  void open(BuildContext context) => showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (ctx) => ListenableBuilder(
+      listenable: store,
+      builder: (ctx, _) {
+        final now = store.goals.where((x) => x['id'] == goal['id']).firstOrNull;
+        return SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + bottomInset(ctx)),
+          child: now == null
+              ? const SizedBox(height: 80)
+              : GoalCard(
+                  store: store,
+                  goal: now,
+                  onOpenList: (id) {
+                    Navigator.pop(ctx);
+                    onOpenList?.call(id);
+                  },
+                ),
+        );
+      },
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final g = goal;
+    final p = goalProgress(g, store.allTasks, store.items);
+    final today = todayISO();
+    final reached = g['done'] != null;
+    final checked =
+        g['kind'] == 'habit' &&
+        p.logs.any(
+          (l) =>
+              todayISO(
+                DateTime.fromMillisecondsSinceEpoch((l['at'] as num).toInt()),
+              ) ==
+              today,
+        );
+    num frac(num a, num b) => b <= 0 ? 0 : (a / b).clamp(0, 1);
+    final (status, bar) = switch (g['kind']) {
+      'daily' => (
+        '${fmtNum(p.today)}/${fmtNum((g['target'] as num?) ?? 0)} today',
+        frac(p.today, (g['target'] as num?) ?? 0),
+      ),
+      'habit' => (
+        '${p.thisWeek}/${g['perWeek'] ?? 1} this week',
+        frac(p.thisWeek, (g['perWeek'] as num?) ?? 1),
+      ),
+      'target' => (
+        p.current == null
+            ? 'Log it'
+            : '${fmtNum(p.current!)}${g['unit'] != null ? ' ${g['unit']}' : ''}',
+        p.current == null
+            ? 0
+            : frac(
+                p.current! - ((g['start'] as num?) ?? 0),
+                ((g['target'] as num?) ?? 0) - ((g['start'] as num?) ?? 0),
+              ),
+      ),
+      _ => ('${p.done}/${p.total}', frac(p.done, p.total)),
+    };
+    final canLog = !reached && (g['kind'] == 'daily' || g['kind'] == 'habit');
+    final icon = switch (g['kind']) {
+      'habit' => LucideIcons.repeat,
+      'daily' => LucideIcons.glassWater,
+      'target' => LucideIcons.trendingUp,
+      _ => LucideIcons.flag,
+    };
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10, right: 3),
+      child: Semantics(
+        button: true,
+        label: '${g['title']}, ${reached ? 'reached' : status}',
+        child: Material(
+          color: goalFill(g['id'] as String),
+          child: InkWell(
+            onTap: () => open(context),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 64),
+              padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
+              decoration: BoxDecoration(
+                border: Border.all(color: Fill.black, width: 2.5),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    reached ? LucideIcons.trophy : icon,
+                    size: 22,
+                    color: Fill.black,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                g['title'] as String,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: label(size: 15.5, color: Fill.black),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              reached ? 'Reached' : status,
+                              style: body(
+                                size: 13,
+                                weight: FontWeight.w700,
+                                color: Fill.black.withValues(alpha: .75),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(
+                            value: reached ? 1 : bar.toDouble(),
+                            minHeight: 7,
+                            color: Fill.black,
+                            backgroundColor: Fill.black.withValues(alpha: .15),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  if (canLog)
+                    Semantics(
+                      button: true,
+                      label: g['kind'] == 'habit' ? 'Check in' : 'Log one',
+                      excludeSemantics: true,
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: checked ? null : () => quickLog(context),
+                        child: Container(
+                          width: 46,
+                          height: 46,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: checked ? Fill.cream : Fill.lime,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Fill.black, width: 2),
+                          ),
+                          child: g['kind'] == 'habit'
+                              ? const Icon(
+                                  Icons.check_rounded,
+                                  color: Fill.black,
+                                )
+                              : Text(
+                                  '+1',
+                                  style: label(size: 15, color: Fill.black),
+                                ),
+                        ),
+                      ),
+                    )
+                  else
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 8),
+                      child: Icon(
+                        Icons.chevron_right_rounded,
+                        color: Fill.black,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── A list's goals, at the top of the list ──
+class ListGoals extends StatelessWidget {
+  const ListGoals({super.key, required this.store, required this.list});
+  final Store store;
+  final TodoList list;
+
   @override
   Widget build(BuildContext context) {
     final mine = store.goals
@@ -1111,164 +1168,218 @@ class ListGoals extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final g in mine)
-          () {
-            final p = goalProgress(g, store.allTasks, store.items);
-            final today = todayISO();
-            final checked =
-                g['kind'] == 'habit' &&
-                p.logs.any(
-                  (l) =>
-                      todayISO(
-                        DateTime.fromMillisecondsSinceEpoch(
-                          (l['at'] as num).toInt(),
-                        ),
-                      ) ==
-                      today,
-                );
-            final status = switch (g['kind']) {
-              'daily' =>
-                '${fmtNum(p.today)}/${fmtNum((g['target'] as num?) ?? 0)} today',
-              'habit' => '${p.thisWeek} of ${g['perWeek'] ?? 1} this week',
-              'target' =>
-                p.current == null
-                    ? 'Log it'
-                    : '${fmtNum(p.current!)}${g['unit'] != null ? ' ${g['unit']}' : ''}',
-              _ => '${p.done} of ${p.total}',
-            };
-            final canLog = g['kind'] == 'daily' || g['kind'] == 'habit';
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 10, right: 8),
-              child: Semantics(
-                button: true,
-                label: '${g['title']}, $status',
-                child: InkWell(
-                  onTap: () => showModalBottomSheet(
-                    context: context,
-                    isScrollControlled: true,
-                    useSafeArea: true,
-                    builder: (ctx) => ListenableBuilder(
-                      listenable: store,
-                      builder: (ctx, _) {
-                        final now = store.goals
-                            .where((x) => x['id'] == g['id'])
-                            .firstOrNull;
-                        return SingleChildScrollView(
-                          padding: EdgeInsets.fromLTRB(
-                            16,
-                            0,
-                            16,
-                            16 + bottomInset(ctx),
-                          ),
-                          child: now == null
-                              ? const SizedBox(height: 80)
-                              : GoalCard(
-                                  store: store,
-                                  goal: now,
-                                  onOpenList: (_) => Navigator.pop(ctx),
-                                ),
-                        );
-                      },
-                    ),
-                  ),
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 56),
-                    margin: const EdgeInsets.only(right: 3, bottom: 3),
-                    padding: const EdgeInsets.only(left: 12),
-                    decoration: BoxDecoration(
-                      color: goalFill(g['id'] as String),
-                      border: Border.all(color: Fill.black, width: 2.5),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Tone.of(context).shadow,
-                          offset: const Offset(3, 3),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          LucideIcons.target,
-                          size: 16,
-                          color: Fill.black,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            g['title'] as String,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: label(size: 15, color: Fill.black),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          status,
-                          style: body(
-                            size: 13.5,
-                            weight: FontWeight.w700,
-                            color: Fill.black.withValues(alpha: .75),
-                          ),
-                        ),
-                        if (canLog)
-                          Semantics(
-                            button: true,
-                            label: g['kind'] == 'habit'
-                                ? 'Check in'
-                                : 'Log one',
-                            excludeSemantics: true,
-                            child: InkWell(
-                              onTap: checked
-                                  ? null
-                                  : () => quickLog(context, g),
-                              child: Container(
-                                width: 48,
-                                height: 48,
-                                margin: const EdgeInsets.only(
-                                  left: 6,
-                                  right: 2,
-                                ),
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: checked ? Fill.cream : Fill.lime,
-                                  border: Border.all(
-                                    color: Fill.black,
-                                    width: 2,
-                                  ),
-                                ),
-                                child: g['kind'] == 'habit'
-                                    ? const Icon(
-                                        Icons.check_rounded,
-                                        color: Fill.black,
-                                      )
-                                    : Text(
-                                        '+1',
-                                        style: label(
-                                          size: 15,
-                                          color: Fill.black,
-                                        ),
-                                      ),
-                              ),
-                            ),
-                          )
-                        else
-                          const Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 12),
-                            child: Icon(
-                              Icons.chevron_right_rounded,
-                              color: Fill.black,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            );
-          }(),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: GoalRow(store: store, goal: g),
+          ),
       ],
     );
   }
 }
+
+// ── A starting point (goals and rewards): a small square tile, tapped once ──
+class StarterTile extends StatelessWidget {
+  const StarterTile({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.note,
+    required this.fill,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String title, note;
+  final Color fill;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'Add $title, $note',
+    excludeSemantics: true,
+    child: Material(
+      color: fill,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          height: 128,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            border: Border.all(color: Fill.black, width: 2.5),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(icon, size: 22, color: Fill.black),
+                  const Spacer(),
+                  Container(
+                    width: 28,
+                    height: 28,
+                    decoration: const BoxDecoration(
+                      color: Fill.black,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.add_rounded,
+                      size: 18,
+                      color: Fill.cream,
+                    ),
+                  ),
+                ],
+              ),
+              const Spacer(),
+              Text(
+                title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: label(size: 15, color: Fill.black),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                note,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: body(
+                  size: 12.5,
+                  weight: FontWeight.w600,
+                  color: Fill.black.withValues(alpha: .7),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+// Two tiles a row.
+Widget tileGrid(List<Widget> tiles) => Column(
+  children: [
+    for (var i = 0; i < tiles.length; i += 2)
+      Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Row(
+          children: [
+            Expanded(child: tiles[i]),
+            const SizedBox(width: 10),
+            Expanded(
+              child: i + 1 < tiles.length ? tiles[i + 1] : const SizedBox(),
+            ),
+          ],
+        ),
+      ),
+  ],
+);
+
+// A small heading with an icon.
+Widget iconHead(
+  BuildContext context,
+  IconData icon,
+  String text, {
+  int? count,
+}) {
+  final t = Tone.of(context);
+  return Padding(
+    padding: const EdgeInsets.only(top: 22, bottom: 10),
+    child: Row(
+      children: [
+        Icon(icon, size: 20, color: t.ink),
+        const SizedBox(width: 8),
+        Text(text, style: label(size: 16, color: t.ink)),
+        if (count != null) ...[
+          const SizedBox(width: 8),
+          Text('$count', style: label(size: 14, color: t.ink2)),
+        ],
+      ],
+    ),
+  );
+}
+
+// The page's title with its round buttons: info, then +.
+Widget pageHead(
+  BuildContext context,
+  String title, {
+  required VoidCallback onInfo,
+  required VoidCallback onAdd,
+  required String addLabel,
+  List<Widget> extra = const [],
+}) {
+  final t = Tone.of(context);
+  Widget round(IconData icon, String label, Color fill, VoidCallback onTap) =>
+      Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: fill,
+              shape: BoxShape.circle,
+              border: Border.all(color: Fill.black, width: 2.5),
+            ),
+            child: Icon(icon, color: fill == t.ground ? t.ink : Fill.black),
+          ),
+        ),
+      );
+  return Row(
+    children: [
+      Expanded(
+        child: Text(title, style: display(48, color: t.ink)),
+      ),
+      ...extra,
+      round(LucideIcons.info, 'How it works', t.ground, onInfo),
+      const SizedBox(width: 8),
+      round(Icons.add_rounded, addLabel, Fill.lime, onAdd),
+    ],
+  );
+}
+
+// A sheet of short lines, each with its icon: how goals or XP work, out of the way until asked for.
+Future<void> infoSheet(
+  BuildContext context,
+  String title,
+  List<(IconData, String)> lines,
+) => showModalBottomSheet(
+  context: context,
+  showDragHandle: true,
+  builder: (ctx) {
+    final t = Tone.of(ctx);
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title.toUpperCase(), style: display(30, color: t.ink)),
+            const SizedBox(height: 12),
+            for (final (icon, text) in lines)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(icon, size: 22, color: t.ink),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(text, style: body(size: 15.5, color: t.ink)),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  },
+);
 
 // ── A new goal in four short steps (only the first is needed): the wish, why, the obstacle and plan, first steps ──
 class GoalDialog extends StatefulWidget {
