@@ -375,13 +375,19 @@ export function SortDeck({
               {flyers}
             </div>
           </div>
-          {/* For screen readers and keyboards: the same choices as buttons. */}
-          <div className="sr-only">
-            {(["today", "week", "month", "skip", "done"] as const).map((c) => (
-              <button key={c} onClick={() => choose(c)}>
-                {STAMP[c]}
-              </button>
-            ))}
+          {/* The same choices as buttons, a word under each: a tap works as well as a throw. */}
+          <div className={s.sortButtons}>
+            {(["skip", "month", "done", "week", "today"] as const).map((c) => {
+              const Icon = c === "done" ? Check : ARROW[c];
+              return (
+                <button key={c} data-for={c} onClick={() => choose(c)}>
+                  <span aria-hidden>
+                    <Icon size={c === "done" ? 30 : 22} strokeWidth={3} />
+                  </span>
+                  {STAMP[c].replace(" ✓", "")}
+                </button>
+              );
+            })}
           </div>
         </>
       ) : flying.length ? (

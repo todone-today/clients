@@ -11471,3 +11471,39 @@ input.askRowTitle:focus-visible {
     font-size: 1rem;
   }
 }
+
+/* Sort's choices as a row of round buttons, a word under each; Done in the middle, biggest. */
+.sortButtons {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: end;
+  gap: 4px;
+  padding: 10px 4px calc(10px + env(safe-area-inset-bottom));
+}
+.sortButtons button {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  background: none;
+  border: 0;
+  color: var(--ink-2);
+  font: 700 12px var(--sans);
+  cursor: pointer;
+}
+.sortButtons span {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--raise);
+  color: var(--ink);
+  border: 2.5px solid var(--black);
+}
+.sortButtons [data-for="done"] span {
+  width: 64px;
+  height: 64px;
+  background: var(--lime);
+  color: var(--black);
+}
+.sortButtons button:not([data-for="done"]) span { border-color: var(--ink); }
