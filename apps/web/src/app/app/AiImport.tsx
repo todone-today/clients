@@ -2,7 +2,22 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usage as counted } from "@/lib/usage";
-import { ArrowRight, ArrowUp, Mic, Sparkles, Square, X } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUp,
+  CalendarRange,
+  Dumbbell,
+  Gift,
+  Lightbulb,
+  ListTree,
+  Mic,
+  PiggyBank,
+  Plane,
+  ShoppingCart,
+  Sparkles,
+  Square,
+  X,
+} from "lucide-react";
 import { api } from "@/lib/api";
 import { useDictation } from "@/lib/dictate";
 import { type Draft, applyChanges, commit, fromChanges, fromPlan } from "@/lib/askBoard";
@@ -506,6 +521,17 @@ export function AiImport({
                           : "Make my lists"}
                   </button>
                 </div>
+                {/* A few things to ask, a tap each: they go in the box to change or send. */}
+                {!words.trim() && !busy && !listening && (
+                  <div className={s.aiExamples} role="group" aria-label="Things you can ask">
+                    {EXAMPLES[kind ?? "tasks"].map(([Icon, said]) => (
+                      <button key={said} type="button" onClick={() => setWords(said)}>
+                        <Icon size={18} strokeWidth={2.25} aria-hidden />
+                        <span>{said}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </>
             )}
             {usage?.limit != null && <Credits used={usage.used} limit={usage.limit} />}
@@ -546,6 +572,28 @@ export function AiImport({
     </div>
   );
 }
+
+// Example asks for an empty box, by the page it was opened from (same as the Android app's).
+const EXAMPLES: Record<"tasks" | "ideas" | "goals" | "rewards", [typeof Gift, string][]> = {
+  tasks: [
+    [CalendarRange, "Plan my week: gym 3 times, finish the report, call mom"],
+    [ListTree, "Break down: launch my side project"],
+    [ShoppingCart, "What do I need for a pasta dinner for 4?"],
+    [Plane, "Pack for 3 days in Goa"],
+  ],
+  ideas: [
+    [Lightbulb, "Ideas for a weekend project"],
+    [Gift, "Birthday gift ideas for my sister"],
+  ],
+  goals: [
+    [Dumbbell, "Get fit: run 5 km by March"],
+    [PiggyBank, "Save ₹50,000 for a trip"],
+  ],
+  rewards: [
+    [Gift, "Small treats for finishing my week"],
+    [Plane, "A big reward for a month of work"],
+  ],
+};
 
 // Before todone reads a list for the AI, said plainly, like sharing a task: only "I Understand" goes ahead.
 function Consent({ names, count, onOk, onCancel }: { names: string[]; count: number; onOk: () => void; onCancel: () => void }) {

@@ -1681,6 +1681,30 @@
   background-color: var(--raise);
   border: 2px solid var(--hair);
 }
+/* Ask todone's example asks: a tap puts the words in the box. */
+.aiExamples {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+}
+.aiExamples button {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 44px;
+  padding: 0.6rem 0.8rem;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  color: var(--ink);
+  background: var(--raise);
+  border: 2px solid var(--hair);
+  cursor: pointer;
+}
+.aiExamples button:hover,
+.aiExamples button:focus-visible {
+  border-color: var(--ink);
+}
 /* Ask todone's bar: pinned to the bottom of the page, over whatever view is open, like a note stuck on. */
 .askBar {
   position: sticky;
