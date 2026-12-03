@@ -135,9 +135,9 @@ export default function Docs() {
 
       <h2 id="calendar">Calendar</h2>
       <p>
-        Day, week, month or year, for every list or just one. Drag tasks from{" "}
-        <b>To plan</b> onto a time, move them around, and stretch a block to set
-        how long it takes. <b>Share</b> makes a private link to the view
+        Day, week, month or year, for every list or just one. On a computer, drag
+        tasks from <b>To plan</b> onto a day and move them around; on a phone, tap a day, then + on a task in{" "}
+        <b>To plan</b>. <b>Share</b> makes a private link to the view
         you&apos;re looking at (that day, week, month or year only); stop
         sharing it any time from Integrations.
       </p>

@@ -78,7 +78,7 @@ export function useReminders() {
     await pushOn().catch(() => {}); // without push, reminders still come while a tab is open
     notify(
       "Reminders are on",
-      "todone will nudge you before a task's time.",
+      "Each morning at 8, todone shows what's due and what's late.",
       `test:${Date.now()}`,
     ).catch(() => {});
   };

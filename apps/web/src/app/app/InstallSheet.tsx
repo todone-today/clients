@@ -61,7 +61,7 @@ export function InstallSheet() {
           </button>
         </header>
 
-        {/* Reminders: a nudge before a task's time, and your day each morning. */}
+        {/* Reminders: your day each morning. */}
         <section className={s.sheetNotify} aria-label="Reminders">
           {reminders.state === "unsupported" ? null : reminders.state === "on" ? (
             <p data-on>
