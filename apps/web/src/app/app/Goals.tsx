@@ -52,6 +52,7 @@ import { recap } from "@/lib/recap";
 import { draft, dropDraft, keepDraft } from "@/lib/drafts";
 import { GOAL_TEMPLATES, REWARD_TEMPLATES, asGoal } from "@/lib/templates";
 import s from "./app.module.css";
+import { useNarrow } from "@/lib/narrow";
 
 const FILLS = [
   "var(--butter)",
@@ -133,7 +134,9 @@ function saveGoal(
 }
 
 // A list's goals, at the top of the list: a sticky note each, with how it's going and a quick log.
-export function ListGoals({ list }: { list: List }) {
+// `only`: these goals instead of the list's (the Goals page on a phone shows them this way); `here`: already on the
+// Goals page, so no arrow to it and no add button.
+export function ListGoals({ list, only, here }: { list: List; only?: Goal[]; here?: boolean }) {
   const { lists, update } = useLists();
   const { items } = useGoalItems();
   const me = useMe();
@@ -170,20 +173,26 @@ export function ListGoals({ list }: { list: List }) {
   });
   const all = (lists ?? []).filter((l) => !l.kind);
   const tasks = all.flatMap((l) => l.tasks);
-  const goals = items.filter(
-    (i): i is Goal => i.t === "goal" && i.list === list.id && !i.done,
-  );
+  const goals =
+    only ??
+    items.filter(
+      (i): i is Goal => i.t === "goal" && i.list === list.id && !i.done,
+    );
   return (
     <div className={s.listGoals}>
       {goals.map((g) => {
         const p = goalProgress(g, tasks, items);
-        const unit = g.unit ? ` ${g.unit}` : "";
-        // How far along, as a fraction and a few words, the way its kind counts.
-        const [frac, count] =
-          g.kind === "target"
-            ? [p.towards, `${p.current ?? "–"}/${g.target ?? "?"}${unit}`]
+        // How far along, as a fraction and a few words, the way its kind counts. Amounts read 21,500; a currency
+        // goes in front (₹21,500 of ₹50,000), any other unit after.
+        const money = ["₹", "$", "€", "£"].includes(g.unit ?? "");
+        const n = (v?: number) => (v == null ? "?" : `${money ? g.unit : ""}${v.toLocaleString("en-US")}`);
+        const unit = g.unit && !money ? ` ${g.unit}` : "";
+        const [frac, count] = g.done
+          ? [1, "Reached"]
+          : g.kind === "target"
+            ? [p.towards, `${p.current == null ? "–" : n(p.current)} of ${n(g.target)}${unit}`]
             : g.kind === "daily"
-              ? [g.target ? p.today / g.target : 0, `${p.today}/${g.target ?? "?"}${unit} today`]
+              ? [g.target ? p.today / g.target : 0, `${n(p.today)}/${n(g.target)}${unit} today`]
               : g.kind === "habit"
                 ? [p.thisWeek / (g.perWeek ?? 1), `${p.thisWeek}/${g.perWeek ?? 1} this week`]
                 : [p.total ? p.done / p.total : 0, `${p.done}/${p.total} steps`];
@@ -222,14 +231,16 @@ export function ListGoals({ list }: { list: List }) {
               <button className={s.goalPillLog} aria-label={`See ${g.title}`} data-tip="See it" onClick={() => setViewing(g)}>
                 <Eye size={14} strokeWidth={2.75} />
               </button>
-              <button
-                className={s.goalPillLog}
-                aria-label={`Go to ${g.title} in Goals`}
-                data-tip="Go to it"
-                onClick={() => dispatchEvent(new CustomEvent(OPEN_GOAL, { detail: g.id }))}
-              >
-                <ArrowRight size={14} strokeWidth={3} />
-              </button>
+              {!here && (
+                <button
+                  className={s.goalPillLog}
+                  aria-label={`Go to ${g.title} in Goals`}
+                  data-tip="Go to it"
+                  onClick={() => dispatchEvent(new CustomEvent(OPEN_GOAL, { detail: g.id }))}
+                >
+                  <ArrowRight size={14} strokeWidth={3} />
+                </button>
+              )}
             </div>
             {logging === g.id && (
               <div className={s.goalPillPop}>
@@ -239,10 +250,12 @@ export function ListGoals({ list }: { list: List }) {
           </div>
         );
       })}
-      <button className={s.listGoalAdd} onClick={() => setPicking(true)}>
-        <Plus size={15} strokeWidth={2.75} aria-hidden />{" "}
-        {goals.length ? "Goal" : "Add a goal"}
-      </button>
+      {!here && (
+        <button className={s.listGoalAdd} onClick={() => setPicking(true)}>
+          <Plus size={15} strokeWidth={2.75} aria-hidden />{" "}
+          {goals.length ? "Goal" : "Add a goal"}
+        </button>
+      )}
       {viewing && (
         // The goal as it is on the Goals page, without leaving this list.
         <Modal label={viewing.title} onClose={() => setViewing(null)} bare>
@@ -293,6 +306,7 @@ export function ListGoals({ list }: { list: List }) {
 // Goals: why each one matters, how it's going, the next step, and the if-then plan. Outcome goals have milestones
 // (their linked tasks); habits count the weeks you showed up. Nothing here ever "fails".
 export function Goals({ onOpen, ai }: { onOpen: (listId: string) => void; ai: boolean }) {
+  const phone = useNarrow();
   const { lists, update } = useLists();
   const { items } = useGoalItems();
   // `true` for a blank goal, or a suggestion to start from.
@@ -419,26 +433,34 @@ export function Goals({ onOpen, ai }: { onOpen: (listId: string) => void; ai: bo
               )}
             </h2>
           )}
-          <ul className={s.goalGrid}>
-            {goals.map((g) => (
-              <GoalCard
-                key={g.id}
-                dnd={dnd(g)}
-                binned={binning === g.id}
-                onBinned={() => setBinning(null)}
-                goal={g}
-                items={items}
-                tasks={tasks}
-                lists={all}
-                onOpen={onOpen}
-              />
-            ))}
-          </ul>
+          {phone ? (
+            // A phone: one line per goal (tap to log, the eye for the whole card), so they all fit at a glance.
+            <ListGoals list={all.find((l) => l.id === id) ?? all[0]} only={goals} here />
+          ) : (
+            <ul className={s.goalGrid}>
+              {goals.map((g) => (
+                <GoalCard
+                  key={g.id}
+                  dnd={dnd(g)}
+                  binned={binning === g.id}
+                  onBinned={() => setBinning(null)}
+                  goal={g}
+                  items={items}
+                  tasks={tasks}
+                  lists={all}
+                  onOpen={onOpen}
+                />
+              ))}
+            </ul>
+          )}
         </section>
       ))}
       {achieved.length > 0 && (
         <>
           <h2 className={s.sideHead}>Achieved</h2>
+          {phone ? (
+            <ListGoals list={all[0]} only={achieved} here />
+          ) : (
           <ul className={s.goalGrid}>
             {achieved.map((g) => (
               <GoalCard
@@ -454,6 +476,7 @@ export function Goals({ onOpen, ai }: { onOpen: (listId: string) => void; ai: bo
               />
             ))}
           </ul>
+          )}
         </>
       )}
       {/* The bar: name a goal (the dialog opens to finish it), or ask todone to suggest some. */}

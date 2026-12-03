@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, useRef, useSyncExternalStore } from "react";
+import { useEffect, useState, useRef } from "react";
+import { narrow, useNarrow } from "@/lib/narrow";
 import { CalendarArrowUp, CalendarX, Check, ChevronDown, ChevronLeft, ChevronRight, Plus, Share2, SquareArrowOutUpRight, Trash2 } from "lucide-react";
 import { Select } from "@/components/Select";
 import {
@@ -30,15 +31,6 @@ import { TaskPanel } from "./TaskPanel";
 import { Tip } from "./Tip";
 import s from "./app.module.css";
 import { SITE } from "@/lib/urls";
-
-// Phone-sized screens (as the app's CSS: 760px and below).
-const narrowQuery = () => matchMedia("(max-width: 760px)");
-const narrow = () => typeof matchMedia !== "undefined" && narrowQuery().matches;
-const onNarrow = (f: () => void) => {
-  const m = narrowQuery();
-  m.addEventListener("change", f);
-  return () => m.removeEventListener("change", f);
-};
 
 type View = "day" | "week" | "month" | "year";
 type Item = { list: List; task: Task };
@@ -83,7 +75,7 @@ export function CalendarView({
   );
   const [shared, setShared] = useState("");
   // Phones get a phone calendar (week strip or month, tap a day, its tasks below); dragging stays for computers.
-  const phone = useSyncExternalStore(onNarrow, narrow, () => false) && !locked;
+  const phone = useNarrow() && !locked;
 
   // Which lists the calendar shows: all of them, or one.
   const [only, setOnly] = useState("all");
