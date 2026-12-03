@@ -7,6 +7,7 @@ import {
   Droplet,
   Flag,
   Gift,
+  Lock,
   Plus,
   Repeat,
   Share2,
@@ -15,7 +16,6 @@ import {
   Trash2,
   X,
   Zap,
-  Users,
   ArrowRight,
   Eye,
   ArrowLeft,
@@ -36,7 +36,6 @@ import { Select } from "@/components/Select";
 import { Confetti } from "@/components/Confetti";
 import { authClient } from "@/lib/auth-client";
 import { toBin, useLists } from "@/lib/store";
-import { binSound } from "@/lib/sound";
 import { changeGoals, moveGoalItem, useGoalItems } from "./goalStore";
 import { draggable, placeOn, useDrop } from "@/lib/drag";
 import { ListIcon, listColor } from "./listIcon";
@@ -50,9 +49,8 @@ import { usePlan } from "./PlanPrompt";
 import type { CardSpec } from "./shareCard";
 import { recap } from "@/lib/recap";
 import { draft, dropDraft, keepDraft } from "@/lib/drafts";
-import { GOAL_TEMPLATES, REWARD_TEMPLATES, asGoal } from "@/lib/templates";
+import { GOAL_TEMPLATES, asGoal } from "@/lib/templates";
 import s from "./app.module.css";
-import { useNarrow } from "@/lib/narrow";
 
 const FILLS = [
   "var(--butter)",
@@ -134,9 +132,19 @@ function saveGoal(
 }
 
 // A list's goals, at the top of the list: a sticky note each, with how it's going and a quick log.
-// `only`: these goals instead of the list's (the Goals page on a phone shows them this way); `here`: already on the
-// Goals page, so no arrow to it and no add button.
-export function ListGoals({ list, only, here }: { list: List; only?: Goal[]; here?: boolean }) {
+// `only`: these goals instead of the list's (the Goals page shows them this way); `here`: already on the Goals page,
+// so no arrow to it and no add button, and each line can be found (#goal-…) and dragged (`dnd`) to reorder.
+export function ListGoals({
+  list,
+  only,
+  here,
+  dnd,
+}: {
+  list: List;
+  only?: Goal[];
+  here?: boolean;
+  dnd?: (g: Goal) => object;
+}) {
   const { lists, update } = useLists();
   const { items } = useGoalItems();
   const me = useMe();
@@ -198,10 +206,11 @@ export function ListGoals({ list, only, here }: { list: List; only?: Goal[]; her
                 : [p.total ? p.done / p.total : 0, `${p.done}/${p.total} steps`];
         const today = todayISO();
         const checked = g.kind === "habit" && p.logs.some((l) => new Date(l.at).toLocaleDateString("en-CA") === today);
+        const KindIcon = KINDS.find(([k]) => k === g.kind)?.[3] ?? Target;
         return (
           // One line per goal. Tapping it logs: a habit checks in for today, a number or amount opens the log box,
           // milestones (ticked as tasks) show the goal. The eye shows the goal here; the arrow goes to it in Goals.
-          <div key={g.id} className={s.goalPillBox} data-goal-box={g.id}>
+          <div key={g.id} id={here ? `goal-${g.id}` : undefined} className={s.goalPillBox} data-goal-box={g.id} {...dnd?.(g)}>
             <div
               className={s.goalPill}
               {...dropOnGoal(g.id)}
@@ -222,7 +231,7 @@ export function ListGoals({ list, only, here }: { list: List; only?: Goal[]; her
               data-tip={g.kind === "habit" ? (checked ? "Done today" : "Tap: did it today") : g.kind === "outcome" ? "Tap to see it" : "Tap to log"}
               style={{ "--fill": fillFor(g.id) } as React.CSSProperties}
             >
-              {checked ? <Check size={14} strokeWidth={3} aria-hidden /> : <Target size={14} strokeWidth={2.75} aria-hidden />}
+              {checked ? <Check size={14} strokeWidth={3} aria-hidden /> : <KindIcon size={14} strokeWidth={2.75} aria-hidden />}
               <b>{g.title}</b>
               <span className={s.goalPillBar} aria-hidden>
                 <i style={{ transform: `scaleX(${Math.min(1, Math.max(0, frac))})` }} />
@@ -306,7 +315,6 @@ export function ListGoals({ list, only, here }: { list: List; only?: Goal[]; her
 // Goals: why each one matters, how it's going, the next step, and the if-then plan. Outcome goals have milestones
 // (their linked tasks); habits count the weeks you showed up. Nothing here ever "fails".
 export function Goals({ onOpen, ai }: { onOpen: (listId: string) => void; ai: boolean }) {
-  const phone = useNarrow();
   const { lists, update } = useLists();
   const { items } = useGoalItems();
   // `true` for a blank goal, or a suggestion to start from.
@@ -324,26 +332,13 @@ export function Goals({ onOpen, ai }: { onOpen: (listId: string) => void; ai: bo
     return () => removeEventListener(GOAL_PRESET, on);
   }, []);
   const goals = items.filter((i): i is Goal => i.t === "goal");
-  // Drag a goal onto another to put it before or after it.
+  // Drag a goal's line onto another to put it above or below it. Deleting is in the goal itself (tap the eye).
   const dropGoal = useDrop("goals", {
     accept: (p, id) => p.kind === "goal" && p.id !== id,
-    where: (_, __, at) => placeOn(at, "x", false),
+    where: (_, __, at) => placeOn(at, "y", false),
     drop: (p, id, at) =>
       p.kind === "goal" &&
-      moveGoalItem(lists, p.id, id, placeOn(at, "x", false)),
-  });
-  // Drop a goal on the Bin to delete it, like its own delete button: a goal with tasks asks first (on its card)
-  // what happens to them; one without just goes.
-  const [binning, setBinning] = useState<string | null>(null);
-  const binDrop = useDrop("goals-bin", {
-    accept: (p) => p.kind === "goal",
-    drop: (p) => {
-      if (p.kind !== "goal") return;
-      const linked = (t: Task) => t.goal === p.id;
-      if (tasks.some((t) => linked(t) || t.sub.some(linked))) return setBinning(p.id);
-      changeGoals(lists, (xs) => xs.filter((x) => !(x.t === "goal" && x.id === p.id)));
-      binSound();
-    },
+      moveGoalItem(lists, p.id, id, placeOn(at, "y", false)),
   });
   const dnd = (g: Goal) => ({
     ...draggable({ kind: "goal", id: g.id }, g.title),
@@ -352,7 +347,6 @@ export function Goals({ onOpen, ai }: { onOpen: (listId: string) => void; ai: bo
   const open = goals.filter((g) => !g.done);
   const achieved = goals.filter((g) => g.done);
   const all = (lists ?? []).filter((l) => !l.kind);
-  const tasks = all.flatMap((l) => l.tasks);
   // Goals under their lists (in the sidebar's order), then those kept with none.
   const groups = [
     ...all.map((l) => ({
@@ -386,12 +380,6 @@ export function Goals({ onOpen, ai }: { onOpen: (listId: string) => void; ai: bo
         <Drafts kind="goals" onPick={(g) => setMaking(g)} />
       </Tip>
       <div className={s.listHead}>
-        {goals.length > 0 && (
-          <div className={s.bin} data-bin {...binDrop("bin")} data-tip="Bin: drop a goal here" data-tip-end>
-            <Trash2 size={28} strokeWidth={2.5} aria-hidden />
-            <span>Bin</span>
-          </div>
-        )}
         <h1 className={`display ${s.title}`}>Goals</h1>
         <p className={s.progress}>
           {open.length
@@ -433,51 +421,16 @@ export function Goals({ onOpen, ai }: { onOpen: (listId: string) => void; ai: bo
               )}
             </h2>
           )}
-          {phone ? (
-            // A phone: one line per goal (tap to log, the eye for the whole card), so they all fit at a glance.
-            <ListGoals list={all.find((l) => l.id === id) ?? all[0]} only={goals} here />
-          ) : (
-            <ul className={s.goalGrid}>
-              {goals.map((g) => (
-                <GoalCard
-                  key={g.id}
-                  dnd={dnd(g)}
-                  binned={binning === g.id}
-                  onBinned={() => setBinning(null)}
-                  goal={g}
-                  items={items}
-                  tasks={tasks}
-                  lists={all}
-                  onOpen={onOpen}
-                />
-              ))}
-            </ul>
-          )}
+          {/* One line per goal, on every screen: tap to log, the eye for the whole card. */}
+          <ListGoals list={all.find((l) => l.id === id) ?? all[0]} only={goals} here dnd={dnd} />
         </section>
       ))}
       {achieved.length > 0 && (
-        <>
-          <h2 className={s.sideHead}>Achieved</h2>
-          {phone ? (
-            <ListGoals list={all[0]} only={achieved} here />
-          ) : (
-          <ul className={s.goalGrid}>
-            {achieved.map((g) => (
-              <GoalCard
-                key={g.id}
-                dnd={dnd(g)}
-                binned={binning === g.id}
-                onBinned={() => setBinning(null)}
-                goal={g}
-                items={items}
-                tasks={tasks}
-                lists={all}
-                onOpen={onOpen}
-              />
-            ))}
-          </ul>
-          )}
-        </>
+        // Reached goals, folded away: done is done, and today's goals stay the thing to look at.
+        <details className={s.goalsReached}>
+          <summary className={s.sideHead}>Reached ({achieved.length})</summary>
+          <ListGoals list={all[0]} only={achieved} here dnd={dnd} />
+        </details>
       )}
       {/* The bar: name a goal (the dialog opens to finish it), or ask todone to suggest some. */}
       <AskBar place="goals" ai={ai} onAdd={(title) => setMaking({ title })} />
@@ -1778,8 +1731,8 @@ export function Rewards({ ai }: { ai: boolean }) {
     setTimeout(() => setClaimed(""), 8000); // long enough to tap "Let others see"
   };
   const [editingReward, setEditingReward] = useState<Reward | null>(null);
-  const ready = rewards.filter((r) => xp >= r.cost);
-  const saving = rewards.filter((r) => xp < r.cost);
+  // One grid: the ones you can claim now first, then the rest, closest first.
+  const tiles = [...rewards].sort((a, b) => Number(xp < a.cost) - Number(xp < b.cost) || (xp < a.cost ? a.cost - b.cost : 0));
   const card = (r: Reward) => (
     <li
       key={r.id}
@@ -1792,7 +1745,8 @@ export function Rewards({ ai }: { ai: boolean }) {
       style={{ "--fill": fillFor(r.id) } as React.CSSProperties}
     >
       <header>
-        <Gift size={18} strokeWidth={2.5} aria-hidden />
+        {/* A gift once it's paid for; a lock while you save up. */}
+        {xp >= r.cost ? <Gift size={18} strokeWidth={2.5} aria-hidden /> : <Lock size={18} strokeWidth={2.5} aria-hidden />}
         <h3>{r.title}</h3>
         <span className={s.goalKind}>
           <Zap size={11} strokeWidth={2.75} aria-hidden /> {r.cost}
@@ -1900,6 +1854,20 @@ export function Rewards({ ai }: { ai: boolean }) {
             </span>
           </p>
         </div>
+        <div className={s.tools}>
+          {mine.length > 0 && (
+            <button className="btn" onClick={() => setHistory(true)}>
+              <HistoryIcon size={16} strokeWidth={2.5} aria-hidden /> History
+            </button>
+          )}
+          <button
+            className="btn"
+            style={{ "--fill": "var(--lime)" } as React.CSSProperties}
+            onClick={() => setPicking(true)}
+          >
+            <Plus size={16} strokeWidth={2.75} aria-hidden /> New reward
+          </button>
+        </div>
       </div>
       {claimed && <Confetti key={claimed} />}
       {claimed && (
@@ -1945,74 +1913,23 @@ export function Rewards({ ai }: { ai: boolean }) {
           }}
         />
       )}
-      <div className={s.rewardsPage}>
-        <div>
-          {!rewards.length && ideas}
-          {ready.length > 0 && (
-            <>
-              <h2 className={s.sideHead}>Ready to claim</h2>
-              <ul className={s.rewardGrid}>{ready.map(card)}</ul>
-            </>
-          )}
-          {saving.length > 0 && (
-            <>
-              <h2 className={s.sideHead}>Saving up for</h2>
-              <ul className={s.rewardGrid}>{saving.map(card)}</ul>
-            </>
-          )}
-        </div>
-        <aside className={s.rewardSide}>
-          <section className={s.rewardNew}>
-            <h2 className={s.sideHead}>New reward</h2>
-            <button type="button" className={`btn ${s.tplBrowse}`} onClick={() => setPicking(true)}>
-              Pick from {REWARD_TEMPLATES.length} ideas
-            </button>
-            {picking && (
-              <RewardTemplates
-                taken={rewards.map((r) => r.title)}
-                perTask={perTask}
-                onPick={fill}
-                onOwn={() => fill()}
-                onClose={() => setPicking(false)}
-              />
-            )}
-          </section>
-          {mine.length > 0 && (
-            <section>
-              <h2 className={s.sideHead}>Recent</h2>
-              <ol className={s.wins}>
-                {mine.slice(0, 5).map((w) => (
-                  <li key={w.id} data-spend={w.spend || undefined}>
-                    <span>{w.spend ? `Claimed ${w.title}` : w.title}</span>
-                    <time>
-                      {new Date(w.at).toLocaleDateString(undefined, {
-                        month: "short",
-                        day: "numeric",
-                      })}
-                    </time>
-                    <b title={w.together ? `${w.together} of it for doing it with friends` : undefined}>
-                      {w.xp > 0 ? "+" : ""}
-                      {w.xp}
-                      {w.together ? <Users size={12} strokeWidth={2.75} aria-label="with friends" /> : null}
-                    </b>
-                  </li>
-                ))}
-              </ol>
-              {mine.length > 5 && (
-                <button className={s.link} onClick={() => setHistory(true)}>
-                  See all {mine.length}
-                </button>
-              )}
-              {history && (
-                <Modal label="XP history" onClose={() => setHistory(false)}>
-                  <h2 className="display">History</h2>
-                  <History wins={mine} rewards={rewards} />
-                </Modal>
-              )}
-            </section>
-          )}
-        </aside>
-      </div>
+      {!rewards.length && ideas}
+      {tiles.length > 0 && <ul className={s.rewardGrid}>{tiles.map(card)}</ul>}
+      {picking && (
+        <RewardTemplates
+          taken={rewards.map((r) => r.title)}
+          perTask={perTask}
+          onPick={fill}
+          onOwn={() => fill()}
+          onClose={() => setPicking(false)}
+        />
+      )}
+      {history && (
+        <Modal label="XP history" onClose={() => setHistory(false)}>
+          <h2 className="display">History</h2>
+          <History wins={mine} rewards={rewards} />
+        </Modal>
+      )}
       {/* The bar: name a treat (priced at about ten tasks; tap it to change), or ask todone for ideas. */}
       <AskBar
         place="rewards"

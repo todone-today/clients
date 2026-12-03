@@ -4725,12 +4725,6 @@ input.stick[data-custom][aria-invalid="true"] {
   gap: 0.25rem;
   font-weight: 800;
 }
-.rewardNew form {
-  display: grid;
-  gap: 0.7rem;
-  padding: 1rem 1.1rem;
-  border: 2.5px dashed var(--ink);
-}
 /* Pricing a reward: three sizes in "tasks like yours", what the price means, and the XP recipe. */
 .priceChips {
   display: flex;
@@ -4779,76 +4773,8 @@ input.stick[data-custom][aria-invalid="true"] {
 .priceHow b {
   color: var(--ink);
 }
-.rewardNew .goalField {
-  color: var(--ink);
-}
-/* Recent: one sticker card, a light row per entry. */
-.wins {
-  display: grid;
-  padding: 0.25rem 0.9rem;
-  list-style: none;
-  color: var(--black);
-  background: #fff;
-  border: var(--key);
-  box-shadow: 3px 3px 0 var(--ink);
-}
-.wins li {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.5rem 0;
-  font-size: 0.85rem;
-  font-weight: 700;
-}
-.wins li + li {
-  border-top: 2px dashed #ddd5c6;
-}
-.wins li > span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.wins time {
-  font-size: 0.72rem;
-  color: #6b655c;
-}
-.wins b {
-  min-width: 2.6rem;
-  padding: 0.05rem 0.35rem;
-  font-size: 0.78rem;
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-  background: var(--lime);
-  border: 2px solid var(--black);
-}
-.wins li[data-spend] b {
-  background: var(--pink);
-}
 /* Rewards: what you can claim and what you're saving for, with adding one and recent XP beside them. */
-.rewardsPage {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 19rem;
-  gap: 2rem;
-  align-items: start;
-  margin-top: 1.5rem;
-}
-.rewardsPage .sideHead:first-child {
-  margin-top: 0;
-}
-.rewardSide {
-  display: grid;
-  gap: 1.75rem;
-}
-.rewardSide .sideHead {
-  margin-top: 0;
-}
 @media (max-width: 900px) {
-  .rewardsPage {
-    grid-template-columns: 1fr;
-  }
 }
 /* Goals and rewards reorder by dragging; the card it would land next to shows which side. */
 .goal,
@@ -5211,9 +5137,6 @@ input.stick[data-custom][aria-invalid="true"] {
   font-family: var(--display);
   font-size: 2.4rem;
   line-height: 1;
-}
-.rewardsPage .sideHead {
-  margin: 1.5rem 0 0.7rem;
 }
 
 /* ---------- Goals by list, logging ---------- */
@@ -7933,9 +7856,6 @@ input.askRowTitle:focus-visible {
 }
 .tplBrowse {
   justify-self: start;
-}
-.rewardNew .tplBrowse {
-  margin-bottom: 0.8rem;
 }
 @media (max-width: 760px) {
   /* A phone: the templates fill the screen, like a sheet. */
@@ -11531,3 +11451,61 @@ input.askRowTitle:focus-visible {
   color: var(--black);
 }
 .sortButtons button:not([data-for="done"]) span { border-color: var(--ink); }
+
+/* Goals page (Goals.tsx): one line per goal on every screen, like the phone app. Lines run down the page, not across,
+   each as wide as the column allows, so names and the bar have room. */
+.goalGroup .listGoals,
+.goalsReached .listGoals {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  max-width: 46rem;
+}
+.goalGroup .goalPillBox,
+.goalsReached .goalPillBox {
+  width: 100%;
+}
+.goalGroup .goalPill b,
+.goalsReached .goalPill b {
+  flex: 1;
+  max-width: none;
+}
+.goalGroup .goalPillBar,
+.goalsReached .goalPillBar {
+  width: clamp(2.5rem, 18%, 8rem);
+}
+/* Dragging a goal's line: the line it would land next to shows above or below. */
+.goalPillBox[data-over="before"] {
+  box-shadow: 0 -5px 0 var(--ink);
+}
+.goalPillBox[data-over="after"] {
+  box-shadow: 0 5px 0 var(--ink);
+}
+.goalsReached {
+  margin-top: 1.5rem;
+}
+.goalsReached summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+.goalsReached .goalPill {
+  opacity: 0.8;
+}
+
+/* Rewards (Goals.tsx Rewards): small tiles on every screen, a handful at a glance; tap one to change it. */
+.rewardGrid {
+  grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+.rewardGrid .reward {
+  min-height: 8.5rem;
+}
+.rewardGrid .reward h3 {
+  font-size: 1.15rem;
+}
+.rewardGrid .reward .claim {
+  width: 100%;
+  justify-content: center;
+}
