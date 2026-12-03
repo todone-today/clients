@@ -413,7 +413,7 @@ function Mark({ mark }: { mark: Tool["mark"] }) {
   );
 }
 
-// A "Gym" list's goals: log a weigh-in or some protein and watch it fill, then spend the karma points on a reward.
+// A "Gym" list's goals: log a weigh-in or some protein and watch it fill, then spend the XP on a reward.
 const MOVIE = 15;
 export function GoalsDemo() {
   const [kg, setKg] = useState(71.5);
@@ -484,8 +484,8 @@ export function GoalsDemo() {
             {claimed
               ? "Claimed. Enjoy the film!"
               : xp >= MOVIE
-                ? `Ready: you have ${xp} karma points`
-                : `${xp} of ${MOVIE} karma points · log above to earn`}
+                ? `Ready: you have ${xp} XP`
+                : `${xp} of ${MOVIE} XP · log above to earn`}
           </small>
         </span>
         <span className={s.goalBar} aria-hidden>

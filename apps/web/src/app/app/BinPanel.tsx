@@ -21,24 +21,25 @@ export function BinView({ fallback }: { fallback: string | null }) {
   return (
     <>
       <div className={s.listHead}>
-        <button
-          className={s.bin}
-          data-armed={armed}
-          disabled={!items.length}
-          onClick={() => {
-            if (!armed) return setArmed(true);
-            emptyBin();
-            setArmed(false);
-          }}
-          onBlur={() => setArmed(false)}
-          aria-label={armed ? "Click again to empty the bin for good" : "Empty the bin"}
-          title={armed ? "Click again: nothing comes back after this" : "Empty the bin"}
-        >
-          <Trash2 size={28} strokeWidth={2.5} />
-          <span>{armed ? "Empty for good?" : "Empty bin"}</span>
-        </button>
+        {items.length > 0 && (
+          <button
+            className={s.bin}
+            data-armed={armed}
+            onClick={() => {
+              if (!armed) return setArmed(true);
+              emptyBin();
+              setArmed(false);
+            }}
+            onBlur={() => setArmed(false)}
+            aria-label={armed ? "Click again to empty the bin for good" : "Empty the bin"}
+            title={armed ? "Click again: nothing comes back after this" : "Empty the bin"}
+          >
+            <Trash2 size={28} strokeWidth={2.5} />
+            <span>{armed ? "Empty for good?" : "Empty bin"}</span>
+          </button>
+        )}
         <h1 className={`display ${s.title}`}>Bin</h1>
-        <p className={s.progress}>{items.length ? `${items.length} deleted · kept 7 days` : "Empty"}</p>
+        {items.length > 0 && <p className={s.progress}>{`${items.length} deleted · each kept 7 days`}</p>}
       </div>
       {items.length ? (
         <div className={s.listBody} style={{ gridTemplateColumns: "1fr" }}>
@@ -46,31 +47,29 @@ export function BinView({ fallback }: { fallback: string | null }) {
             {items.map((t, i) => (
               <li key={t.id} className={s.note} style={{ "--fill": FILLS[i % FILLS.length] } as React.CSSProperties}>
                 <div className={s.row}>
-                  <button
-                    className={s.check}
-                    disabled={!fallback && !lists?.some((l) => l.id === t.from)}
-                    onClick={() => fallback && restore(t.id, fallback)}
-                    aria-label={`Restore “${t.title}” to ${t.fromName}`}
-                    title={`Restore to ${t.fromName}`}
-                  >
-                    <RotateCcw size={15} strokeWidth={3} aria-hidden />
-                  </button>
                   <span className={s.taskTitle}>{t.title}</span>
                   <span className={s.chips}>
                     <span>{t.fromName}</span>
                     <span>{left(t)}</span>
                     {t.sub.length ? <span>{`${t.sub.length} step${t.sub.length === 1 ? "" : "s"}`}</span> : null}
                   </span>
+                  <button
+                    className={s.ghost}
+                    disabled={!fallback && !lists?.some((l) => l.id === t.from)}
+                    onClick={() => fallback && restore(t.id, fallback)}
+                    aria-label={`Put “${t.title}” back in ${t.fromName}`}
+                  >
+                    <RotateCcw size={15} strokeWidth={3} aria-hidden /> Put back
+                  </button>
                 </div>
               </li>
             ))}
           </ul>
-          <p className={s.hint}>Click ↺ on a note to put it back in its list.</p>
         </div>
       ) : (
         <div className={s.empty}>
-          <p className="display">The bin is empty.</p>
-          <p>Drop a task on a list&apos;s Bin to delete it; it waits here for 7 days in case you change your mind.</p>
+          <p className="display">Nothing thrown away.</p>
+          <p>Changed your mind about a deleted task? It waits here for 7 days, so you can put it back.</p>
         </div>
       )}
     </>

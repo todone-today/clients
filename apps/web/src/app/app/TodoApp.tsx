@@ -693,7 +693,9 @@ export function TodoApp({ demo = false }: { demo?: boolean }) {
                   ? "Integrations"
                   : panel === "account"
                     ? "Account"
-                    : (list?.name ?? "Lists")}
+                    : panel
+                      ? "Lists" // Calendar, Goals, Rewards: the menu opens your lists, not the one last open
+                      : (list?.name ?? "Lists")}
           </span>
         </button>
         {demo ? (
@@ -1251,6 +1253,8 @@ function ListView({
   }, [pinned]);
   const [sort, setSort] = useState<Sort>("mine");
   const [picked, setPicked] = useState<Set<string>>(new Set()); // Ctrl/Cmd-click selection
+  // The stickers slide in for picked tasks; an open task already has every field, so they stay away (pinned aside).
+  const stickPeek = picked.size > 1 || (picked.size === 1 && !selected);
   // Select mode (the Select button; phones have no Ctrl key and a long press drags): every tap picks.
   const [selecting, setSelecting] = useState(false);
   const selectMode = selecting || picked.size > 0;
@@ -1805,15 +1809,15 @@ function ListView({
             </ul>
           ) : (
             <div className={s.empty}>
-              <p className="display">Nothing here.</p>
-              <p>Add the first task in the bar below. Enjoy the quiet while it lasts.</p>
+              <p className="display">All clear.</p>
+              <p>Type a task in the bar below. Add a day and it lands on your calendar: &ldquo;Call mom tomorrow&rdquo;.</p>
             </div>
           )}
           {/* The bar to add a task, in the same place on every page. */}
           <AskBar place="list" ai={ai} onAdd={addTask} />
         </div>
         <Stickers
-          active={!!selected || picked.size > 0}
+          active={stickPeek}
           selected={
             picked.size > 1
               ? `${picked.size} tasks`
@@ -1836,7 +1840,7 @@ function ListView({
           className={s.stickTab}
           aria-expanded={pinned}
           aria-label={pinned ? "Hide stickers" : "Show stickers"}
-          data-peek={!!selected || picked.size > 0 || undefined}
+          data-peek={stickPeek || undefined}
           onClick={() => pin(!pinned)}
         >
           {pinned ? (

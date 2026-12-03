@@ -97,7 +97,7 @@ export default function Home() {
               { tag: "Focus", title: "Focus mode. Just you and one task.", fill: "var(--lime)", line: "One task, a timer, nothing else.", demo: <FocusDemo /> },
               { tag: "Together", title: "One list, the whole house.", fill: "var(--pink)", line: "Share lists with family or your team.", demo: <SharedDemo /> },
               { tag: "Offline", title: "No signal? Keep going.", fill: "var(--orange)", line: "Works without internet. Syncs when you're back.", demo: <OfflineDemo /> },
-              { tag: "Goals", title: "Goals you can feel.", fill: "var(--peri)", line: "Finish tasks, earn karma points, spend them on treats you pick.", demo: <GoalsDemo /> },
+              { tag: "Goals", title: "Goals you can feel.", fill: "var(--peri)", line: "Finish tasks, earn XP, spend them on treats you pick.", demo: <GoalsDemo /> },
               { tag: "Calendars", title: "Your calendar, in step.", fill: "var(--butter)", line: "Your tasks show up in Google, Apple or Outlook.", demo: <ToolsDemo /> },
               { tag: "Phone", title: "In your pocket, too.", fill: "var(--pink)", demo: <PhoneDemo /> },
             ]}
@@ -236,7 +236,7 @@ export default function Home() {
                   "Calendar and planning",
                   "Teams and shared lists",
                   "Share a task by link",
-                  "Goals, karma points and rewards",
+                  "Goals, XP and rewards",
                   "Reminders, even when closed",
                   "Works offline",
                   "Installs on iPhone and Android",

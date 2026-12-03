@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { narrow, useNarrow } from "@/lib/narrow";
-import { CalendarArrowUp, CalendarX, Check, ChevronDown, ChevronLeft, ChevronRight, Plus, Share2, SquareArrowOutUpRight, Trash2 } from "lucide-react";
+import { CalendarArrowUp, CalendarX, Check, ChevronDown, ChevronLeft, ChevronRight, Eye, EyeOff, Plus, Share2, SquareArrowOutUpRight, Trash2 } from "lucide-react";
 import { Select } from "@/components/Select";
 import {
   addDays,
@@ -320,8 +320,8 @@ export function CalendarView({
     <>
     <Tip k="calendar" title="Plan your days">
       <p>
-        Tasks with a day show up here. On a phone, tap a day, then + on a task in &ldquo;To plan&rdquo; to put it there.
-        On a computer, drag it onto a day.
+        Tasks with a day show up here. To give one a day, drag it from &ldquo;To plan&rdquo; onto that day, or tap the
+        day and then + on the task.
       </p>
     </Tip>
     <div
@@ -418,23 +418,17 @@ export function CalendarView({
       <div className={s.calBar}>
         {!locked && (
           <>
-            <button className={s.ghost} onClick={() => setAt(today)}>
-              Today
-            </button>
-            <button
-              className={s.ghost}
-              onClick={() => setAt(step(-1))}
-              aria-label="Previous"
-            >
-              <ChevronLeft size={16} strokeWidth={2.5} />
-            </button>
-            <button
-              className={s.ghost}
-              onClick={() => setAt(step(1))}
-              aria-label="Next"
-            >
-              <ChevronRight size={16} strokeWidth={2.5} />
-            </button>
+            <div className={s.calNav} role="group" aria-label="Move through the calendar">
+              <button className={s.ghost} onClick={() => setAt(step(-1))} aria-label="Previous" data-tip="Back">
+                <ChevronLeft size={18} strokeWidth={2.5} />
+              </button>
+              <button className={s.ghost} onClick={() => setAt(today)} disabled={at === today}>
+                Today
+              </button>
+              <button className={s.ghost} onClick={() => setAt(step(1))} aria-label="Next" data-tip="Forward">
+                <ChevronRight size={18} strokeWidth={2.5} />
+              </button>
+            </div>
           </>
         )}
         {!locked && (
@@ -451,22 +445,19 @@ export function CalendarView({
           </div>
         )}
         {!locked && (
-          <div className={s.seg} role="group" aria-label="Which tasks">
-            {([false, true] as const).map((v) => (
-              <button
-                key={String(v)}
-                aria-pressed={doneToo === v}
-                onClick={() => {
-                  setDoneToo(v);
-                  try {
-                    localStorage.setItem(DONE_TOO, v ? "1" : "0");
-                  } catch {}
-                }}
-              >
-                {v ? "All" : "Open"}
-              </button>
-            ))}
-          </div>
+          <button
+            className={s.ghost}
+            aria-pressed={doneToo}
+            onClick={() => {
+              setDoneToo(!doneToo);
+              try {
+                localStorage.setItem(DONE_TOO, doneToo ? "0" : "1");
+              } catch {}
+            }}
+          >
+            {doneToo ? <Eye size={16} strokeWidth={2.5} aria-hidden /> : <EyeOff size={16} strokeWidth={2.5} aria-hidden />}
+            {doneToo ? "Showing done" : "Show done"}
+          </button>
         )}
         {!locked && lists.length > 1 && (
           <Select

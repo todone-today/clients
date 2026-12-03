@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { CalendarDays, Gift, Lightbulb, Target } from "lucide-react";
+import { useState } from "react";
+import { CalendarDays, Gift, Lightbulb, Target, X } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { type TipKey, closeTip, tipOpen } from "@/lib/onboard";
 import s from "./app.module.css";
@@ -14,51 +14,28 @@ const LOOK: Record<TipKey, { fill: string; Icon: typeof Gift }> = {
   rewards: { fill: "var(--butter)", Icon: Gift },
 };
 
-// A one-time dialog the first time someone opens Brainstorm, Calendar, Goals or Rewards: what the page is for and
-// how it works, plus anything else the page puts in (Goals and Rewards: what Ask todone suggested). However it's
-// closed, it doesn't come back on this device.
+// A one-time card at the top of Brainstorm, Calendar, Goals and Rewards the first time someone opens them: what the
+// page is for and how it works, plus anything else the page puts in (Goals and Rewards: what Ask todone suggested).
+// It sits in the page instead of popping up, so nothing is blocked; once closed it doesn't come back on this device.
 export function Tip({ k, title, children }: { k: TipKey; title: string; children: React.ReactNode }) {
   const who = authClient.useSession().data?.user.id ?? "demo";
   const [open, setOpen] = useState(() => typeof window !== "undefined" && tipOpen(who, k));
-  const ref = useRef<HTMLDialogElement>(null);
-  // Waits its turn: never on top of another dialog (the "About you" questions, a greeting, a goal being made).
-  useEffect(() => {
-    if (!open) return;
-    const show = () => {
-      const d = ref.current;
-      if (!d || d.open) return true;
-      if (document.querySelector("dialog[open]")) return false;
-      d.showModal();
-      return true;
-    };
-    if (show()) return;
-    const t = setInterval(() => show() && clearInterval(t), 400);
-    return () => clearInterval(t);
-  }, [open]);
   if (!open) return null;
+  const close = () => {
+    closeTip(who, k);
+    setOpen(false);
+  };
   const { fill, Icon } = LOOK[k];
   return (
-    <dialog
-      ref={ref}
-      className={`${s.disclosure} ${s.tipDialog}`}
-      style={{ "--fill": fill } as React.CSSProperties}
-      aria-label={title}
-      onClose={() => {
-        closeTip(who, k);
-        setOpen(false);
-      }}
-      onMouseDown={(e) => e.target === e.currentTarget && ref.current?.close()}
-    >
+    <section className={`${s.disclosure} ${s.tipDialog}`} style={{ "--fill": fill } as React.CSSProperties} aria-label={title}>
       <span className={s.tipIcon} aria-hidden>
-        <Icon size={30} strokeWidth={2.5} />
+        <Icon size={26} strokeWidth={2.5} />
       </span>
+      <button type="button" className={s.tipClose} onClick={close} aria-label="Close this tip" data-tip="Close" data-tip-end>
+        <X size={20} strokeWidth={2.5} aria-hidden />
+      </button>
       <h2 className="display">{title}</h2>
       {children}
-      <form method="dialog">
-        <button className="btn" style={{ "--fill": k === "goals" ? "var(--ground)" : "var(--lime)" } as React.CSSProperties} autoFocus>
-          Got it
-        </button>
-      </form>
-    </dialog>
+    </section>
   );
 }
