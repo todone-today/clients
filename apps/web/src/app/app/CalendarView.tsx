@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
-import { CalendarX, Check, ChevronDown, ChevronLeft, ChevronRight, Plus, Share2, SquareArrowOutUpRight, Trash2 } from "lucide-react";
+import { useEffect, useState, useRef, useSyncExternalStore } from "react";
+import { CalendarArrowUp, CalendarX, Check, ChevronDown, ChevronLeft, ChevronRight, Plus, Share2, SquareArrowOutUpRight, Trash2 } from "lucide-react";
 import { Select } from "@/components/Select";
 import {
   addDays,
@@ -30,6 +30,15 @@ import { TaskPanel } from "./TaskPanel";
 import { Tip } from "./Tip";
 import s from "./app.module.css";
 import { SITE } from "@/lib/urls";
+
+// Phone-sized screens (as the app's CSS: 760px and below).
+const narrowQuery = () => matchMedia("(max-width: 760px)");
+const narrow = () => typeof matchMedia !== "undefined" && narrowQuery().matches;
+const onNarrow = (f: () => void) => {
+  const m = narrowQuery();
+  m.addEventListener("change", f);
+  return () => m.removeEventListener("change", f);
+};
 
 type View = "day" | "week" | "month" | "year";
 type Item = { list: List; task: Task };
@@ -65,12 +74,16 @@ export function CalendarView({
   const [view, setView] = useState<View>(() =>
     VIEWS.includes(start?.view as View)
       ? (start!.view as View)
-      : "month", // on a phone the month reads as an agenda of the days that have tasks
+      : narrow()
+        ? "week" // a week strip reads best on a phone
+        : "month",
   );
   const [at, setAt] = useState(() =>
     /^\d{4}-\d{2}-\d{2}$/.test(start?.at ?? "") ? start!.at! : today,
   );
   const [shared, setShared] = useState("");
+  // Phones get a phone calendar (week strip or month, tap a day, its tasks below); dragging stays for computers.
+  const phone = useSyncExternalStore(onNarrow, narrow, () => false) && !locked;
 
   // Which lists the calendar shows: all of them, or one.
   const [only, setOnly] = useState("all");
@@ -315,8 +328,8 @@ export function CalendarView({
     <>
     <Tip k="calendar" title="Plan your days">
       <p>
-        Tasks with a day show up here. Drag one from &ldquo;To plan&rdquo; onto a day or a time, and stretch a block to
-        set how long it takes. Day, week, month or year: switch at the top.
+        Tasks with a day show up here. On a phone, tap a day, then + on a task in &ldquo;To plan&rdquo; to put it there.
+        On a computer, drag it onto a day.
       </p>
     </Tip>
     <div
@@ -434,7 +447,7 @@ export function CalendarView({
         )}
         {!locked && (
           <div className={s.seg} role="group" aria-label="Calendar view">
-            {VIEWS.map((v) => (
+            {(phone ? (["week", "month"] as View[]) : VIEWS).map((v) => (
               <button
                 key={v}
                 aria-pressed={view === v}
@@ -501,6 +514,20 @@ export function CalendarView({
         )}
       </div>
 
+      {phone && update ? (
+        <PhoneDays
+          at={at}
+          month={view === "month" || view === "year"}
+          today={today}
+          byDay={byDay}
+          toPlan={toPlan}
+          chip={chip}
+          onPick={setAt}
+          onShift={(n) => setAt(view === "month" || view === "year" ? addMonths(at, n) : addDays(at, 7 * n))}
+          onPlan={(it) => move(it, { due: at })}
+          onMenu={(e, it) => setMenu({ x: e.clientX, y: e.clientY, it })}
+        />
+      ) : (
       <div className={s.planner} data-tray={!!update} onContextMenu={onMenu}>
         {view === "year" ? (
           <div className={s.year}>
@@ -618,6 +645,7 @@ export function CalendarView({
           </aside>
         )}
       </div>
+      )}
     </div>
     {menu && update && (
       <CalMenu
@@ -809,6 +837,122 @@ function TrayItem({
         </button>,
       )}
       {!folded && <div className={s.traySteps}>{steps.map((x) => sticker(x))}</div>}
+    </div>
+  );
+}
+
+// The phone calendar: the week (or month) as a strip of days with a dot per task, red when one is late; the
+// chosen day's tasks below it, late ones first on today; then "To plan", where + puts a task on the chosen day.
+// A task's ⋯ opens the same menu as a long-press on a computer: open, move to another day, delete.
+function PhoneDays({
+  at,
+  month,
+  today,
+  byDay,
+  toPlan,
+  chip,
+  onPick,
+  onShift,
+  onPlan,
+  onMenu,
+}: {
+  at: string;
+  month: boolean;
+  today: string;
+  byDay: Map<string, Item[]>;
+  toPlan: Item[];
+  chip: (it: Item) => React.ReactNode;
+  onPick: (d: string) => void;
+  onShift: (n: number) => void;
+  onPlan: (it: Item) => void;
+  onMenu: (e: React.MouseEvent, it: Item) => void;
+}) {
+  const days = month ? monthCells(at) : Array.from({ length: 7 }, (_, i) => addDays(weekStart(at), i));
+  const [all, setAll] = useState(false);
+  const late = at === today ? [...byDay.entries()].filter(([d]) => d < today).flatMap(([, its]) => its.filter((it) => !it.task.done)) : [];
+  const items = byDay.get(at) ?? [];
+  const row = (it: Item) => (
+    <div key={it.task.id} className={s.phoneRow}>
+      {chip(it)}
+      <button className={s.phoneMore} aria-label={`More for ${it.task.title}`} onClick={(e) => onMenu(e, it)}>
+        <CalendarArrowUp size={20} strokeWidth={2.5} aria-hidden />
+      </button>
+    </div>
+  );
+  return (
+    <div className={s.phoneCal}>
+      <div
+        className={s.strip}
+        onTouchStart={(e) => ((e.currentTarget as HTMLElement).dataset.x = String(e.touches[0].clientX))}
+        onTouchEnd={(e) => {
+          const dx = e.changedTouches[0].clientX - Number((e.currentTarget as HTMLElement).dataset.x ?? 0);
+          if (Math.abs(dx) > 60) onShift(dx < 0 ? 1 : -1); // swipe for the next or last week (month)
+        }}
+      >
+        {days.slice(0, 7).map((d) => (
+          <span key={`h${d}`} className={s.stripHead}>
+            {label(d, { weekday: "narrow" })}
+          </span>
+        ))}
+        {days.map((d) => {
+          const its = byDay.get(d) ?? [];
+          const lateHere = d < today && its.some((it) => !it.task.done);
+          return (
+            <button
+              key={d}
+              className={s.stripDay}
+              aria-pressed={d === at}
+              data-today={d === today || undefined}
+              data-out={month && d.slice(0, 7) !== at.slice(0, 7) ? true : undefined}
+              aria-label={`${label(d, { weekday: "long", month: "long", day: "numeric" })}: ${its.length} tasks`}
+              onClick={() => onPick(d)}
+            >
+              <b>{+d.slice(8)}</b>
+              <i aria-hidden>
+                {its.slice(0, 3).map((it) => (
+                  <em key={it.task.id} style={{ background: lateHere ? "var(--hot)" : listColor(it.list.id) }} />
+                ))}
+              </i>
+            </button>
+          );
+        })}
+      </div>
+      <h3 className={s.phoneHead}>
+        {at === today ? "Today · " : ""}
+        {label(at, { weekday: "long", month: "long", day: "numeric" })}
+      </h3>
+      {late.length > 0 && (
+        <>
+          <h4 className={s.phoneLate}>Late · {late.length}</h4>
+          {late.map(row)}
+        </>
+      )}
+      {items.length ? items.map(row) : !late.length && <p className={s.phoneFree}>Free</p>}
+      {toPlan.length > 0 && (
+        <>
+          <h3 className={s.phoneHead}>To plan · {toPlan.length}</h3>
+          {(all ? toPlan : toPlan.slice(0, 5)).map((it) => (
+            <div key={it.task.id} className={s.phoneRow}>
+              <span className={s.phoneTray} style={{ "--fill": listColor(it.list.id) } as React.CSSProperties}>
+                <b>{it.task.title}</b>
+                <small>{it.list.name}</small>
+              </span>
+              <button
+                className={s.phonePlan}
+                aria-label={`Plan ${it.task.title} for ${label(at, { weekday: "long", day: "numeric" })}`}
+                onClick={() => onPlan(it)}
+              >
+                <Plus size={22} strokeWidth={3} aria-hidden />
+              </button>
+            </div>
+          ))}
+          {!all && toPlan.length > 5 && (
+            <button className={s.ghost} onClick={() => setAll(true)}>
+              Show all {toPlan.length}
+            </button>
+          )}
+        </>
+      )}
     </div>
   );
 }

@@ -11358,3 +11358,80 @@ input.askRowTitle:focus-visible {
   gap: 0.75rem;
   margin-top: 1.25rem;
 }
+
+/* The phone calendar (CalendarView PhoneDays): a strip of days, the chosen day's tasks, then "To plan". */
+.phoneCal { display: grid; gap: 10px; }
+.strip {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  padding: 8px 4px;
+  background: var(--raise);
+  border: 2px solid var(--hair);
+}
+.stripHead { text-align: center; font: 700 12px var(--sans); color: var(--ink-2); }
+.stripDay {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-height: 52px;
+  padding: 4px 0;
+  background: none;
+  border: 0;
+  color: var(--ink);
+  cursor: pointer;
+}
+.stripDay b {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  font: 700 16px var(--sans);
+  border: 2px solid transparent;
+}
+.stripDay[data-today] b { border-color: var(--ink); }
+.stripDay[aria-pressed="true"] b { background: var(--lime); color: var(--black); border-color: var(--black); }
+.stripDay[data-out] b { opacity: 0.4; }
+.stripDay i { display: flex; gap: 3px; height: 6px; }
+.stripDay em { width: 6px; height: 6px; border-radius: 50%; }
+.phoneHead { margin: 10px 0 0; font: 700 17px var(--sans); color: var(--ink); }
+.phoneLate { margin: 4px 0 0; font: 700 15px var(--sans); color: var(--hot); }
+.phoneFree {
+  padding: 22px;
+  text-align: center;
+  border: 2px dashed var(--hair);
+  color: var(--ink-2);
+  font-weight: 600;
+}
+.phoneRow { display: flex; align-items: center; gap: 8px; }
+.phoneRow > :first-child { flex: 1; min-width: 0; }
+.phoneMore,
+.phonePlan {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 2px solid var(--black);
+  background: var(--cream, #fff8ef);
+  color: var(--black);
+  cursor: pointer;
+}
+.phonePlan { background: var(--lime); }
+.phoneTray {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  background: var(--fill);
+  border: 2.5px solid var(--black);
+  color: var(--black);
+}
+.phoneTray b { font: 700 15.5px var(--sans); }
+.phoneTray small { font: 600 12.5px var(--sans); opacity: 0.7; text-transform: uppercase; }
+@media (max-width: 760px) {
+  /* Week/Month and Open/All side by side, so the days start higher up. */
+  .calBar { display: flex; flex-wrap: wrap; gap: 8px; }
+  .calBar > .seg { flex: 1 1 calc(50% - 4px); min-width: 0; }
+}
