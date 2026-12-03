@@ -177,6 +177,64 @@ class _FocusScreenState extends State<FocusScreen> {
     final sub = subOf(t);
     return Scaffold(
       backgroundColor: finished != null ? Fill.lime : widget.fill,
+      // Pause and Done where the thumb is.
+      bottomNavigationBar: finished != null
+          ? null
+          : SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+                child: IntrinsicHeight(
+                  child: Row(
+                    children: [
+                      IconButton(
+                        tooltip: sound ? 'Tick on' : 'Tick off',
+                        style: IconButton.styleFrom(
+                          backgroundColor: Fill.cream,
+                          shape: const RoundedRectangleBorder(side: keyline),
+                        ),
+                        icon: Icon(
+                          sound ? LucideIcons.volume2 : LucideIcons.volumeX,
+                          color: Fill.black,
+                        ),
+                        onPressed: () {
+                          setState(() => sound = !sound);
+                          SharedPreferences.getInstance().then(
+                            (p) => p.setBool('focus-sound', sound),
+                          );
+                        },
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: StickerButton(
+                          label: since == null ? 'Resume' : 'Pause',
+                          icon: since == null
+                              ? LucideIcons.play
+                              : LucideIcons.pause,
+                          fill: Fill.cream,
+                          shadow: Fill.black,
+                          expand: true,
+                          onTap: toggle,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: StickerButton(
+                          label: isDone(t) ? 'Finish' : 'Done',
+                          icon: Icons.check_rounded,
+                          fill: Fill.black == widget.fill
+                              ? Fill.cream
+                              : Fill.lime,
+                          shadow: Fill.black,
+                          expand: true,
+                          onTap: finish,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
       body: SafeArea(
         child: DefaultTextStyle.merge(
           style: const TextStyle(color: Fill.black),
@@ -305,54 +363,19 @@ class _FocusScreenState extends State<FocusScreen> {
                     ],
                   ),
               ],
-              if (finished == null) ...[
-                const SizedBox(height: 30),
-                Row(
-                  children: [
-                    IconButton(
-                      tooltip: sound ? 'Tick on' : 'Tick off',
-                      style: IconButton.styleFrom(
-                        backgroundColor: Fill.cream,
-                        shape: const RoundedRectangleBorder(side: keyline),
-                      ),
-                      icon: Icon(
-                        sound ? LucideIcons.volume2 : LucideIcons.volumeX,
-                        color: Fill.black,
-                      ),
-                      onPressed: () {
-                        setState(() => sound = !sound);
-                        SharedPreferences.getInstance().then(
-                          (p) => p.setBool('focus-sound', sound),
-                        );
-                      },
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: StickerButton(
-                        label: since == null ? 'Resume' : 'Pause',
-                        icon: since == null
-                            ? LucideIcons.play
-                            : LucideIcons.pause,
-                        fill: Fill.cream,
-                        shadow: Fill.black,
-                        expand: true,
-                        onTap: toggle,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: StickerButton(
-                        label: isDone(t) ? 'Finish' : 'Done',
-                        icon: Icons.check_rounded,
-                        fill: Fill.black == widget.fill
-                            ? Fill.cream
-                            : Fill.lime,
-                        shadow: Fill.black,
-                        expand: true,
-                        onTap: finish,
-                      ),
-                    ),
-                  ],
+              // The task's notes, a glance away (as the web keeps them beside the clock).
+              if ((t['note'] as String?)?.trim().isNotEmpty ?? false) ...[
+                const SizedBox(height: 22),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Fill.cream,
+                    border: Border.all(color: Fill.black, width: 2.5),
+                  ),
+                  child: Text(
+                    t['note'] as String,
+                    style: body(size: 15.5, color: Fill.black),
+                  ),
                 ),
               ],
             ],

@@ -93,11 +93,8 @@ class _BellSheet extends StatelessWidget {
             for (final i in due)
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: Icon(
-                  LucideIcons.circle,
-                  color: listColor(i.l.id),
-                  size: 18,
-                ),
+                // Tick it right here, or tap the row to open it.
+                leading: TickBox(done: false, size: 22, onTap: () => store.toggle(i.l.id, i.t['id'] as String)),
                 title: Text(
                   i.t['title'] as String,
                   style: body(weight: FontWeight.w600, color: t.ink),
@@ -113,9 +110,9 @@ class _BellSheet extends StatelessWidget {
               ),
             const SideHead('Reminders on this phone'),
             Text(switch (reminders.state) {
-              ReminderState.on => "On: a nudge 15 minutes before a task's time, and at 8 the day's summary. Worked out here; nothing about your tasks leaves the phone.",
+              ReminderState.on => "On: at 8 each morning, what's due and what's late. Worked out here; nothing about your tasks leaves the phone.",
               ReminderState.blocked => "Notifications are blocked for todone. Turn them on in the phone's Settings → Apps → todone → Notifications.",
-              _ => "Off. Turn them on for a nudge before a task's time and a summary each morning.",
+              _ => "Off. Turn them on for a summary each morning of what's due and late.",
             }, style: body(size: 15, color: t.ink)),
             const SizedBox(height: 12),
             Wrap(

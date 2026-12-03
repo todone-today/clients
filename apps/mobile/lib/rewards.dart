@@ -86,51 +86,55 @@ class _RewardsPageState extends State<RewardsPage> {
   Future<void> edit(Item r, int perTask) async {
     final name = TextEditingController(text: r['title'] as String);
     final price = TextEditingController(text: '${r['cost']}');
-    final res = await showDialog<String>(
+    final res = await showModalBottomSheet<String>(
       context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
       builder: (ctx) {
         final t = Tone.of(ctx);
-        return AlertDialog(
-          title: Text('EDIT REWARD', style: display(28, color: t.ink)),
-          content: Column(
+        return Padding(
+          padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + bottomInset(ctx)),
+          child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Text('CHANGE REWARD', style: display(30, color: t.ink)),
+              const SizedBox(height: 12),
               TextField(
                 controller: name,
                 maxLength: 80,
-                decoration: const InputDecoration(labelText: 'A reward'),
+                style: body(color: t.ink),
+                decoration: const InputDecoration(counterText: '', prefixIcon: Icon(LucideIcons.gift)),
               ),
+              const SizedBox(height: 10),
               TextField(
                 controller: price,
                 keyboardType: TextInputType.number,
+                style: body(color: t.ink),
                 decoration: InputDecoration(
-                  labelText: 'Costs (XP) · about $perTask XP a task',
+                  prefixIcon: const Icon(LucideIcons.zap),
+                  suffixText: 'XP · about $perTask a task',
                 ),
+              ),
+              const SizedBox(height: 14),
+              StickerButton(label: 'Save', fill: Fill.lime, expand: true, onTap: () => Navigator.pop(ctx, 'save')),
+              const SizedBox(height: 6),
+              TextButton.icon(
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                onPressed: () => Navigator.pop(ctx, 'delete'),
+                icon: const Icon(LucideIcons.trash2, color: Fill.hot, size: 18),
+                label: Text('Delete reward', style: label(color: Fill.hot)),
               ),
             ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, 'delete'),
-              child: Text('Delete', style: label(color: Fill.hot)),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text('Cancel', style: label(color: t.ink)),
-            ),
-            StickerButton(
-              label: 'Save',
-              fill: Fill.lime,
-              onTap: () => Navigator.pop(ctx, 'save'),
-            ),
-          ],
         );
       },
     );
     if (res == 'delete') {
-      return store.changeGoals(
-        (xs) => xs.where((x) => x['id'] != r['id']).toList(),
-      );
+      final before = store.items;
+      await store.changeGoals((xs) => xs.where((x) => x['id'] != r['id']).toList());
+      if (mounted) undoBar(context, 'Deleted “${r['title']}”.', () => store.changeGoals((_) => before), binned: false);
+      return;
     }
     final c = int.tryParse(price.text.trim());
     if (res == 'save' &&

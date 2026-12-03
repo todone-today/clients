@@ -540,6 +540,16 @@ class GoalCard extends StatelessWidget {
                       ),
                     const Spacer(),
                     IconButton(
+                      tooltip: 'Change goal',
+                      icon: const Icon(
+                        LucideIcons.pencil,
+                        color: Fill.black,
+                        size: 20,
+                      ),
+                      onPressed: () =>
+                          openGoalDialog(context, store, initial: goal),
+                    ),
+                    IconButton(
                       tooltip: 'Delete goal',
                       icon: const Icon(
                         LucideIcons.trash2,
@@ -714,6 +724,7 @@ class Meter extends StatelessWidget {
           ]);
         }
         return col([
+          Text('Last 8 weeks', style: small),
           SizedBox(
             height: 44,
             child: Row(
@@ -1630,37 +1641,40 @@ class _GoalDialogState extends State<GoalDialog> {
               top: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-                child: Row(
-                  children: [
-                    if (step > 0)
-                      TextButton(
-                        onPressed: () => setState(() => step--),
-                        child: Text('Back', style: label(color: t.ink)),
-                      ),
-                    const Spacer(),
-                    if (!editing && step < 3)
-                      TextButton(
-                        onPressed: ready ? save : null,
-                        child: Text(
-                          'Save now',
-                          style: label(color: ready ? t.ink : t.ink2),
+                // As tall as its buttons, not the screen.
+                child: IntrinsicHeight(
+                  child: Row(
+                    children: [
+                      if (step > 0)
+                        TextButton(
+                          onPressed: () => setState(() => step--),
+                          child: Text('Back', style: label(color: t.ink)),
                         ),
+                      const Spacer(),
+                      if (!editing && step < 3)
+                        TextButton(
+                          onPressed: ready ? save : null,
+                          child: Text(
+                            'Save now',
+                            style: label(color: ready ? t.ink : t.ink2),
+                          ),
+                        ),
+                      const SizedBox(width: 8),
+                      StickerButton(
+                        label: editing || step == 3 ? 'Save goal' : 'Next',
+                        fill: Fill.lime,
+                        onTap: !ready
+                            ? null
+                            : () {
+                                if (editing || step == 3) {
+                                  save();
+                                } else {
+                                  setState(() => step++);
+                                }
+                              },
                       ),
-                    const SizedBox(width: 8),
-                    StickerButton(
-                      label: editing || step == 3 ? 'Save goal' : 'Next',
-                      fill: Fill.lime,
-                      onTap: !ready
-                          ? null
-                          : () {
-                              if (editing || step == 3) {
-                                save();
-                              } else {
-                                setState(() => step++);
-                              }
-                            },
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1678,67 +1692,75 @@ class _GoalDialogState extends State<GoalDialog> {
                 hint: 'Run a 5K, ship the app, read 12 books…',
                 auto: !editing,
               ),
-              for (final (k, name, hint) in [
-                ('target', 'Reach a number', 'Weigh 68 kg, save ₹50,000'),
-                ('habit', 'Show up', 'Gym 5× a week, read most days'),
-                (
-                  'daily',
-                  'A daily amount',
-                  '140 g protein, 8 glasses of water',
-                ),
-                (
-                  'outcome',
-                  'Get somewhere',
-                  'Ship the app: milestones by a date',
-                ),
-              ])
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: GestureDetector(
-                    onTap: () => setState(() => g['kind'] = k),
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: kind == k ? Fill.lime : t.ground,
-                        border: Border.all(
-                          color: kind == k ? Fill.black : t.hair,
-                          width: 2.5,
+              // The four kinds as tiles, two a row, each with its icon and an example.
+              tileGrid([
+                for (final (k, name, hint) in [
+                  ('target', 'Reach a number', 'Weigh 68 kg, save ₹50,000'),
+                  ('habit', 'Show up', 'Gym 5× a week'),
+                  ('daily', 'A daily amount', '8 glasses of water'),
+                  ('outcome', 'Get somewhere', 'Ship the app by a date'),
+                ])
+                  Semantics(
+                    button: true,
+                    selected: kind == k,
+                    label: '$name, like $hint',
+                    excludeSemantics: true,
+                    child: InkWell(
+                      onTap: () => setState(() => g['kind'] = k),
+                      child: Container(
+                        height: 118,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: kind == k ? Fill.lime : t.ground,
+                          border: Border.all(
+                            color: kind == k ? Fill.black : t.hair,
+                            width: 2.5,
+                          ),
                         ),
-                        boxShadow: kind == k
-                            ? [
-                                BoxShadow(
-                                  color: t.shadow,
-                                  offset: const Offset(4, 4),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  _kindIcon[k],
+                                  size: 22,
+                                  color: kind == k ? Fill.black : t.ink,
                                 ),
-                              ]
-                            : null,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            name,
-                            style: label(
-                              size: 16,
-                              color: kind == k ? Fill.black : t.ink,
+                                const Spacer(),
+                                if (kind == k)
+                                  const Icon(
+                                    Icons.check_circle_rounded,
+                                    size: 20,
+                                    color: Fill.black,
+                                  ),
+                              ],
                             ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            hint,
-                            style: body(
-                              size: 14,
-                              color: kind == k
-                                  ? Fill.black.withValues(alpha: .7)
-                                  : t.ink2,
+                            const Spacer(),
+                            Text(
+                              name,
+                              style: label(
+                                size: 15,
+                                color: kind == k ? Fill.black : t.ink,
+                              ),
                             ),
-                          ),
-                        ],
+                            Text(
+                              hint,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: body(
+                                size: 12.5,
+                                color: kind == k
+                                    ? Fill.black.withValues(alpha: .7)
+                                    : t.ink2,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
+              ]),
               const SizedBox(height: 8),
               if (kind == 'target') ...[
                 Row(

@@ -1106,6 +1106,39 @@ class _AskSheetState extends State<AskSheet> {
                   : 'Type or say what’s on your mind, in any language. todone turns it into tasks and shows you before adding anything.',
               style: body(color: t.ink2),
             ),
+          // A few things to ask, a tap each: they go in the box to change or send.
+          if (!a.found && !a.busy && a.err.isEmpty && more.text.isEmpty) ...[
+            const SizedBox(height: 18),
+            for (final (icon, ask) in a.ideas
+                ? const [
+                    (LucideIcons.lightbulb, 'Ideas for a weekend project'),
+                    (LucideIcons.gift, 'Birthday gift ideas for my sister'),
+                  ]
+                : const [
+                    (LucideIcons.calendarRange, 'Plan my week: gym 3 times, finish the report, call mom'),
+                    (LucideIcons.listTree, 'Break down: launch my side project'),
+                    (LucideIcons.shoppingCart, 'What do I need for a pasta dinner for 4?'),
+                    (LucideIcons.plane, 'Pack for 3 days in Goa'),
+                  ])
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: InkWell(
+                  onTap: () => setState(() => more.text = ask),
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(border: Border.all(color: t.hair, width: 2)),
+                    child: Row(
+                      children: [
+                        Icon(icon, size: 20, color: t.ink),
+                        const SizedBox(width: 12),
+                        Expanded(child: Text(ask, style: body(size: 15, weight: FontWeight.w600, color: t.ink))),
+                        Icon(Icons.north_west_rounded, size: 18, color: t.ink2),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ];
 
         return Column(

@@ -135,7 +135,7 @@ class _StickerButtonState extends State<StickerButton> {
                       ),
                     ],
             ),
-            child: Center(widthFactor: 1, child: row),
+            child: Center(widthFactor: 1, heightFactor: 1, child: row), // never taller than it needs
           ),
         ),
       ),
@@ -738,4 +738,19 @@ double bottomInset(BuildContext context) {
   final k = MediaQuery.viewInsetsOf(context).bottom;
   final g = MediaQuery.viewPaddingOf(context).bottom;
   return k > g ? k : g;
+}
+
+// A list's icon on a small tile of its colour, drawn in black: readable in every theme (drawer, search, menus).
+class ListBadge extends StatelessWidget {
+  const ListBadge({super.key, required this.icon, required this.fill, this.size = 32});
+  final IconData icon;
+  final Color fill;
+  final double size;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(color: fill, border: Border.all(color: Fill.black, width: 2)),
+    child: Icon(icon, size: size * .56, color: Fill.black),
+  );
 }

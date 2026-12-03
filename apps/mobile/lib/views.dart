@@ -68,12 +68,9 @@ class _BrainstormPageState extends State<BrainstormPage> {
             for (final l in lists)
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: Icon(
-                  listIcon(l.id, l.name, l.icon),
-                  color: listColor(l.id),
-                ),
+                leading: ListBadge(icon: listIcon(l.id, l.name, l.icon), fill: listColor(l.id)),
                 title: Text(
-                  l.name,
+                  l.name.toUpperCase(),
                   style: label(size: 16, color: Tone.of(ctx).ink),
                 ),
                 onTap: () => Navigator.pop(ctx, l.id),
@@ -305,7 +302,7 @@ class AllListsPage extends StatelessWidget {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                l.name,
+                                l.name.toUpperCase(),
                                 style: label(size: 17, color: Fill.black),
                               ),
                             ),
@@ -483,9 +480,19 @@ class _BinPageState extends State<BinPage> {
             ),
             const SizedBox(height: 18),
             if (items.isEmpty)
-              Text(
-                "Delete a task (swipe it left) and it waits here for 7 days in case you change your mind.",
-                style: body(color: tone.ink2),
+              Padding(
+                padding: const EdgeInsets.only(top: 40),
+                child: Column(
+                  children: [
+                    Icon(LucideIcons.trash2, size: 48, color: tone.ink2),
+                    const SizedBox(height: 12),
+                    Text(
+                      "Swipe a task left to delete it. It waits here for 7 days in case you change your mind.",
+                      textAlign: TextAlign.center,
+                      style: body(color: tone.ink2),
+                    ),
+                  ],
+                ),
               )
             else
               for (final (i, t) in items.indexed)
@@ -660,10 +667,7 @@ class _Search extends SearchDelegate<void> {
       children: [
         for (final l in named)
           ListTile(
-            leading: Icon(
-              listIcon(l.id, l.name, l.icon),
-              color: listColor(l.id),
-            ),
+            leading: ListBadge(icon: listIcon(l.id, l.name, l.icon), fill: listColor(l.id)),
             title: Text(
               l.name.toUpperCase(),
               style: label(size: 15, color: tone.ink),
@@ -698,11 +702,13 @@ class _Search extends SearchDelegate<void> {
           ),
         for (final (l, t, parent) in hits.take(100))
           ListTile(
-            leading: Icon(
-              l.kind == 'ideas'
+            leading: ListBadge(
+              icon: l.kind == 'ideas'
                   ? LucideIcons.lightbulb
+                  : l.kind == 'bin'
+                  ? LucideIcons.trash2
                   : listIcon(l.id, l.name, l.icon),
-              color: l.kind == 'ideas' ? Fill.pink : listColor(l.id),
+              fill: l.kind == 'ideas' ? Fill.pink : l.kind == 'bin' ? Fill.cream : listColor(l.id),
             ),
             title: Text(
               t['title'] as String,
