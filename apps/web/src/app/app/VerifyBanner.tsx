@@ -25,7 +25,7 @@ export function VerifyBanner({ email, verified, created }: { email: string; veri
   return (
     <p className={s.verifyBar} role="status">
       <span>
-        Confirm your email: we sent a link to <b>{email}</b>. Accounts that aren&apos;t confirmed are deleted on {until}.
+        Tap the link we sent to <b>{email}</b> to keep your account (by {until}).
       </span>
       <button
         type="button"

@@ -40,7 +40,7 @@ import { Confetti } from "@/components/Confetti";
 import { Avatar } from "@/components/Avatar";
 import { authClient } from "@/lib/auth-client";
 import { Select } from "@/components/Select";
-import { ALL, SORTS, type Sort, type View, board } from "@/lib/board";
+import { ALL, SORTS, type Sort, type View, board, typedDay } from "@/lib/board";
 import { Views, lastView, rememberView } from "./Views";
 import { type At, draggable, placeOn, useDrop } from "@/lib/drag";
 import { useGlide } from "@/lib/glide";
@@ -262,6 +262,11 @@ export function TodoApp({ demo = false }: { demo?: boolean }) {
     "checking",
   );
   const [teamWait, setTeamWait] = useState(false);
+  // A new page starts at its top, not where the last one was scrolled to. (Search and "Go to it" scroll to their
+  // item after this, a frame later.)
+  useEffect(() => {
+    scrollTo(0, 0);
+  }, [panel, picked]);
   // Anything that changes the view closes the phone drawer.
   const show = (p: Panel) => {
     setPanel(p);
@@ -1494,7 +1499,10 @@ function ListView({
     const near = new Set(list.tasks.slice(0, 2).map((x) => colors.get(x.id)));
     let id = uid();
     for (let i = 0; i < 30 && near.has(NOTES[noteColor(id)]); i++) id = uid();
-    setTasks((ts) => [{ id, title, done: false, created: Date.now(), sub: [] }, ...ts]);
+    // "Call the plumber tomorrow" gets tomorrow as its day, and "tomorrow" leaves the title.
+    const said = typedDay(title, today);
+    if (said.due && said.due > today) setSoon(true); // a later day: open "Coming up", so it doesn't vanish
+    setTasks((ts) => [{ id, title: said.title, done: false, created: Date.now(), sub: [], ...(said.due ? { due: said.due } : {}) }, ...ts]);
     usage({ name: "task_created", via: "typed" });
   };
   const row = {

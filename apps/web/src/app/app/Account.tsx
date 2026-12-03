@@ -72,31 +72,8 @@ export function Account({ onIntegrations }: { onIntegrations: () => void }) {
         </button>
       </div>
 
-      <section className={s.integration}>
-        <h2>Integrations</h2>
-        <p>Google Calendar, Notion, Obsidian and more, for this workspace.</p>
-        <button className={s.ghost} onClick={onIntegrations}>
-          <Plug size={16} strokeWidth={2.5} aria-hidden /> Open integrations <ArrowRight size={16} strokeWidth={2.5} aria-hidden />
-        </button>
-      </section>
-
-      <section className={s.integration} id="connect-ai">
-        <h2>Connect an AI</h2>
-        <p>Ask Claude, Codex or Gemini on your computer to add, tick off and plan your tasks for you.</p>
-        <Connections />
-      </section>
-
-      <section className={s.integration} id="privacy">
-        <h2>Privacy</h2>
-        <PrivacySummary />
-      </section>
-
-      <section className={s.integration}>
-        <h2>Colours</h2>
-        <p>Pick how todone looks on this device.</p>
-        <ThemePicker />
-      </section>
-
+      {/* Everyday things first (your name, colours, privacy, plan), then other apps, then the rare and the final. */}
+      <div className={s.accountBody}>
       <section className={s.integration}>
         <h2>Your name</h2>
         <form
@@ -121,7 +98,32 @@ export function Account({ onIntegrations }: { onIntegrations: () => void }) {
         </p>
       </section>
 
+      <section className={s.integration}>
+        <h2>Colours</h2>
+        <p>Pick how todone looks on this device.</p>
+        <ThemePicker />
+      </section>
+
+      <section className={s.integration} id="privacy">
+        <h2>Privacy</h2>
+        <PrivacySummary />
+      </section>
+
       <Billing />
+
+      <section className={s.integration}>
+        <h2>Integrations</h2>
+        <p>Google Calendar, Notion, Obsidian and more, for this workspace.</p>
+        <button className={s.ghost} onClick={onIntegrations}>
+          <Plug size={16} strokeWidth={2.5} aria-hidden /> Open integrations <ArrowRight size={16} strokeWidth={2.5} aria-hidden />
+        </button>
+      </section>
+
+      <section className={s.integration} id="connect-ai">
+        <h2>Connect an AI</h2>
+        <p>Ask Claude, Codex or Gemini on your computer to add, tick off and plan your tasks for you.</p>
+        <Connections />
+      </section>
 
       {hasPassword && <ChangePassword email={user.email} />}
       {hasPassword && <Encryption email={user.email} />}
@@ -204,6 +206,7 @@ export function Account({ onIntegrations }: { onIntegrations: () => void }) {
         {process.env.NEXT_PUBLIC_COMMIT ? ` (${process.env.NEXT_PUBLIC_COMMIT})` : ""} ·{" "}
         <Link href={`${SITE}/changelog`}>What&rsquo;s new</Link>
       </p>
+      </div>
     </>
   );
 }

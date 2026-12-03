@@ -1443,6 +1443,16 @@ export function GoalDialog({
         <button className="btn" style={{ "--fill": "var(--lime)" } as React.CSSProperties} disabled={!ready}>
           {editing ? "Save" : "Save goal"}
         </button>
+      ) : stage === "goal" ? (
+        // The goal is complete here: save it now, or go on to add why it matters and a plan (all optional).
+        <div className={s.gdGo}>
+          <button type="button" className={s.ghost} disabled={!ready} onClick={next}>
+            Add why and a plan <ArrowRight size={16} strokeWidth={2.75} aria-hidden />
+          </button>
+          <button className="btn" style={{ "--fill": "var(--lime)" } as React.CSSProperties} disabled={!ready}>
+            {editing ? "Save" : "Save goal"}
+          </button>
+        </div>
       ) : (
         <button
           type="button"

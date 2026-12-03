@@ -132,3 +132,24 @@ export const ideaLines = (text: string) =>
     .split(/\r?\n/)
     .map((l) => l.replace(/^\s*(?:[-*•]\s+(?:\[[ xX]\]\s+)?|\d+[.)]\s+)/, "").trim().slice(0, 500))
     .filter(Boolean);
+
+// A day said at the end of a typed task ("Call the plumber tomorrow", "gym on fri"): the title without it, and that
+// date. Only at the very end, so a title like "Today show recap" stays as typed. A weekday is its next one (today's
+// own name is today).
+const WEEK = /^(sun|mon|tue|wed|thu|fri|sat)/;
+export function typedDay(text: string, today: string): { title: string; due?: string } {
+  const m = text.match(
+    /^(.*?\S)\s+(?:on\s+)?(today|tonight|tomorrow|tmrw|sun(?:day)?|mon(?:day)?|tues?(?:day)?|wed(?:nesday)?|thu(?:rs?)?(?:day)?|fri(?:day)?|sat(?:urday)?)[.!]?$/i,
+  );
+  if (!m) return { title: text };
+  const w = m[2].toLowerCase();
+  const at = (n: number) => {
+    const d = new Date(`${today}T12:00:00`);
+    d.setDate(d.getDate() + n);
+    return d.toLocaleDateString("en-CA");
+  };
+  if (w === "today" || w === "tonight") return { title: m[1], due: today };
+  if (w === "tomorrow" || w === "tmrw") return { title: m[1], due: at(1) };
+  const want = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"].indexOf(w.match(WEEK)![1]);
+  return { title: m[1], due: at((want - new Date(`${today}T12:00:00`).getDay() + 7) % 7) };
+}

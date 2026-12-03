@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ALL, type View, board } from "./board.ts";
+import { ALL, type View, board, typedDay } from "./board.ts";
 import { type Task, parse } from "@todone/sdk/tasks";
 
 const ts = parse(
@@ -83,4 +83,16 @@ test("views: status, when and priority, and a note shows if one of its steps fit
   assert.equal(names(board(ts, v({ when: "thisweek" }), "mine", "2026-10-31")), "d");
   assert.equal(names(board(ts, v({ when: "month" }), "mine", "2026-11-05")), "bc");
   assert.equal(names(board(ts, v({ time: "untimed", status: "open" }), "mine", "2026-10-31")), "bcd");
+});
+
+test("a day typed at the end of a task sets its date", () => {
+  // Thursday 3 December 2026.
+  assert.deepEqual(typedDay("Call the plumber tomorrow", "2026-12-03"), { title: "Call the plumber", due: "2026-12-04" });
+  assert.deepEqual(typedDay("Finish the report today", "2026-12-03"), { title: "Finish the report", due: "2026-12-03" });
+  assert.deepEqual(typedDay("Gym on Mon", "2026-12-03"), { title: "Gym", due: "2026-12-07" });
+  assert.deepEqual(typedDay("Pay rent thursday", "2026-12-03"), { title: "Pay rent", due: "2026-12-03" });
+  assert.deepEqual(typedDay("Today show recap", "2026-12-03"), { title: "Today show recap" });
+  assert.deepEqual(typedDay("Buy a monkey", "2026-12-03"), { title: "Buy a monkey" });
+  assert.deepEqual(typedDay("tomorrow", "2026-12-03"), { title: "tomorrow" });
+  assert.deepEqual(typedDay("Ship it Dec 31", "2026-12-03"), { title: "Ship it Dec 31" });
 });

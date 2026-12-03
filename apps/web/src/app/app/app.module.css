@@ -7365,6 +7365,21 @@ input.askRowTitle:focus-visible {
     clip-path: polygon(0 0, calc(100% - 1.1rem) 0, 100% 50%, calc(100% - 1.1rem) 100%, 0 100%);
     filter: drop-shadow(2px 0 0 var(--black));
   }
+  /* Closed: a slim upright tab on the right edge, with room kept for it, so it never covers the list's buttons. */
+  .stickTab:not([aria-expanded="true"]) {
+    gap: 0.4rem;
+    padding: 1rem 0.55rem;
+    writing-mode: vertical-rl;
+    clip-path: none;
+    border: 2.5px solid var(--black);
+    border-right: 0;
+  }
+  .stickTab:not([aria-expanded="true"]):hover {
+    padding-left: 0.85rem;
+  }
+  .listBody:not([data-stickers="pinned"]) {
+    padding-right: 3rem;
+  }
   /* While a task is picked or held the panel is open regardless, so there's nothing for the tab to do. */
   .stickTab[data-peek],
   :global(body[data-drag="task"]) .stickTab {
@@ -11048,6 +11063,13 @@ input.askRowTitle:focus-visible {
   left: -1rem;
   z-index: 3;
 }
+/* Wider screens: out in the margin beside the name, so it never sits on a letter. */
+@media (min-width: 761px) {
+  .nameRow > .privacyBox {
+    top: -0.6rem;
+    left: -2.7rem;
+  }
+}
 .nameRow > .privacyBox > .privacy {
   width: 2.1rem;
   height: 2.1rem;
@@ -11508,4 +11530,18 @@ input.askRowTitle:focus-visible {
 .rewardGrid .reward .claim {
   width: 100%;
   justify-content: center;
+}
+
+/* The goal step's two ways on: save now, or add why and a plan. */
+.gdGo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-left: auto;
+}
+
+/* Account: one readable column, not the whole screen wide. */
+.accountBody {
+  max-width: 46rem;
 }

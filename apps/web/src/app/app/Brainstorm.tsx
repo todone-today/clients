@@ -231,7 +231,8 @@ export function Brainstorm({
           <span className={s.emptyNote} aria-hidden>
             <Lightbulb size={40} strokeWidth={2.25} />
           </span>
-          <p className="display">Blank page.</p>
+          <p className="display">Get it out of your head.</p>
+          <p>Type any idea in the bar below, even half a thought. When one is ready, drag it onto a list.</p>
         </div>
       )}
       {/* The bar, in the same place as on a list: type an idea, or think out loud to Ask todone. */}
