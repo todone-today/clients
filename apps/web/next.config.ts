@@ -60,6 +60,9 @@ const nextConfig: NextConfig = {
             { source: "/login", destination: `${APP_URL}/login`, permanent: true },
             { source: "/reset-password", destination: `${APP_URL}/reset-password`, permanent: true },
             { source: "/invite/:id", destination: `${APP_URL}/invite?id=:id`, permanent: true },
+            // The transcriber polls every second: through here it used up the website host's monthly request limit
+            // (Dec 2026). It belongs on app.todone.today; a worker still set to this site gets an error and backs off.
+            { source: "/api/ai/worker/:path*", destination: `${APP_URL}/api/ai/worker/:path*`, permanent: true },
           ];
         },
       }),
