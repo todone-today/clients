@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { REPO } from "@/lib/brand";
 import s from "../../(legal)/legal.module.css";
 import { APP } from "@/lib/urls";
 
@@ -333,12 +332,6 @@ export default function Docs() {
         </li>
         <li>In focus mode, Space pauses, Enter finishes and Esc steps out.</li>
       </ul>
-
-      <p>
-        todone is open source: <a href={REPO}>github.com/todone-today</a>.
-        Self-hosting and development are covered in{" "}
-        <a href={`${REPO}/contributing-docs`}>contributing-docs</a>.
-      </p>
     </>
   );
 }

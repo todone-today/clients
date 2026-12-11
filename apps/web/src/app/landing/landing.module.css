@@ -1073,14 +1073,6 @@ button.box:hover {
   font-weight: 600;
   color: var(--ink-2);
 }
-.gh {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin-left: auto;
-  font-weight: 700;
-  color: var(--ink);
-}
 
 /* Focus: an ink ring that reads on both grounds. */
 .hero :focus-visible,
@@ -1176,9 +1168,6 @@ button.box:hover {
   }
   .ways {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .gh {
-    margin-left: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {

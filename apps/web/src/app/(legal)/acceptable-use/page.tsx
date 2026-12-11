@@ -24,7 +24,7 @@ export default function AcceptableUse() {
           without our written permission.
         </li>
         <li>Overload the service, for example with automated requests far beyond normal use.</li>
-        <li>Resell or rebrand the hosted service. (The code is open source: run your own copy instead.)</li>
+        <li>Resell or rebrand todone, or copy, decompile or rebuild its apps.</li>
       </ul>
 
       <h2>What happens if you do</h2>

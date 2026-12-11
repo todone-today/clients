@@ -20,7 +20,9 @@ Lists of tasks as sticky notes with steps, due dates and times, estimates, prior
 
 ## Positioning
 
-Open source (GPL-3.0) and self-hostable, with a hosted cloud at todone.today. Today the hosted cloud is free and syncs across devices. Paid cloud plans will come for heavy use and teams, with payments through Razorpay; they are not purchasable yet, so any price shown must say it opens soon. Self-hosting stays free forever. A lifetime licence, if offered, never includes unlimited hosted cloud.
+A closed-source product (since 12 December 2026; earlier releases stay GPL-3.0) with a hosted cloud at todone.today,
+on the web, Android and, next, Apple devices. Don't mention open source, GitHub or self-hosting on the site or in the
+apps. Pricing is on hold until the apps are stable: the plans shown say they open soon.
 
 ## Roadmap
 
@@ -53,6 +55,6 @@ Open source (GPL-3.0) and self-hostable, with a hosted cloud at todone.today. To
 ## Product Principles
 
 1. Direct manipulation: drag, drop and click before forms and menus.
-2. Your data stays yours: open source, self-hostable, Markdown-compatible.
+2. Your data stays yours: end-to-end encrypted, exportable, Markdown-compatible.
 3. Fair cloud: free covers normal use; paying is for unusually heavy use and teams.
 4. Calm and fast over feature-heavy; simple even as it grows into an ecosystem.

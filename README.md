@@ -14,4 +14,4 @@ npm run dev     # http://localhost:3000, forwarding /api to SERVER_URL (default 
 
 Run the server next to it for a working app; see [contributing-docs](https://github.com/todone-today/contributing-docs). A browser extension, desktop or mobile app would sit next to `web`.
 
-GPL-3.0, see [LICENSE](LICENSE).
+Proprietary, all rights reserved; see [LICENSE](LICENSE).

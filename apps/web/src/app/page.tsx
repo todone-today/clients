@@ -9,9 +9,8 @@ import {
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { JsonLd } from "@/components/JsonLd";
-import { GithubMark } from "@/components/GithubMark";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { LEGAL_DOCS, REPO } from "@/lib/brand";
+import { LEGAL_DOCS } from "@/lib/brand";
 import { FOUNDING, FUNDING, SHOTS } from "@/lib/landing";
 import {
   Goals,
@@ -37,7 +36,8 @@ import { Shot } from "./landing/Shot";
 import s from "./landing/landing.module.css";
 import { APP } from "@/lib/urls";
 
-const ISSUES = `${REPO}/clients/issues/new/choose`;
+const BUG = "mailto:hello@todone.today?subject=Bug%20in%20todone";
+const IDEA = "mailto:hello@todone.today?subject=An%20idea%20for%20todone";
 
 export default function Home() {
   return (
@@ -204,10 +204,6 @@ export default function Home() {
             </div>
           </div>
           <p className={s.selfhost}>
-            Rather run it yourself?{" "}
-            <a href={`${REPO}/server`}>Self-host todone</a> for free.
-          </p>
-          <p className={s.selfhost}>
             For companies:{" "}
             <a href="mailto:hello@todone.today">hello@todone.today</a>.
           </p>
@@ -336,7 +332,7 @@ export default function Home() {
               <span>Plus or a founding membership funds what we build next.</span>
             </a>
             <a
-              href={ISSUES}
+              href={BUG}
               className={s.way}
               style={{ "--fill": "var(--pink)" } as React.CSSProperties}
             >
@@ -345,7 +341,7 @@ export default function Home() {
               <span>Or use Send feedback inside the app.</span>
             </a>
             <a
-              href={ISSUES}
+              href={IDEA}
               className={s.way}
               style={{ "--fill": "var(--cyan)" } as React.CSSProperties}
             >
@@ -394,7 +390,7 @@ export default function Home() {
 
       <footer className={s.foot}>
         <Logo size={22} />
-        <span>Private by design. Source code on GitHub.</span>
+        <span>Private by design.</span>
         <nav className={s.legal} aria-label="More">
           {[
             ["/docs", "Guide"],
@@ -408,9 +404,6 @@ export default function Home() {
             </Link>
           ))}
         </nav>
-        <a href={REPO} className={s.gh}>
-          <GithubMark /> GitHub
-        </a>
       </footer>
     </>
   );

@@ -158,7 +158,7 @@ export type Plan = {
   lead?: boolean;
 };
 
-// Hosted cloud plans. Free covers everyday use; paying is for heavy use and teams. Self-hosting is always free.
+// Cloud plans. Free covers everyday use; paying is for heavy use and teams.
 export const PLANS: Plan[] = [
   {
     name: "Free",

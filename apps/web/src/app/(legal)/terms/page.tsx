@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CONTACT, NAME, OPERATOR, REPO } from "@/lib/brand";
+import { CONTACT, NAME, OPERATOR } from "@/lib/brand";
 import s from "../legal.module.css";
 
 export const metadata: Metadata = {
@@ -67,10 +67,10 @@ export default function Terms() {
         before your next renewal at least 7 days ahead, and you can stop it.
       </p>
 
-      <h2>Open source</h2>
+      <h2>Who owns what</h2>
       <p>
-        {NAME}&apos;s code is free software under the GNU General Public License, version 3. These terms cover the hosted
-        service; the licence covers the code, which you can get from <a href={REPO}>GitHub</a> and run yourself.
+        Your lists are yours. {NAME}&apos;s apps, code and design belong to {OPERATOR}; using {NAME} doesn&apos;t give
+        you the right to copy, resell or rebuild them.
       </p>
 
       <h2>No guarantees</h2>

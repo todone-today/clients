@@ -1,4 +1,4 @@
-import { NAME, REPO } from "@/lib/brand";
+import { NAME } from "@/lib/brand";
 import { PLANS } from "@/lib/landing";
 import { SITE } from "@/lib/urls";
 
@@ -10,7 +10,7 @@ export function JsonLd() {
   const data = {
     "@context": "https://schema.org",
     "@graph": [
-      { "@type": "Organization", "@id": `${SITE}/#org`, name: NAME, url: SITE, logo: `${SITE}/icon-512.png`, sameAs: [REPO] },
+      { "@type": "Organization", "@id": `${SITE}/#org`, name: NAME, url: SITE, logo: `${SITE}/icon-512.png` },
       { "@type": "WebSite", "@id": `${SITE}/#site`, name: NAME, url: SITE, publisher: { "@id": `${SITE}/#org` } },
       {
         "@type": "SoftwareApplication",
