@@ -332,13 +332,13 @@ export function Goals({ onOpen, ai }: { onOpen: (listId: string) => void; ai: bo
     return () => removeEventListener(GOAL_PRESET, on);
   }, []);
   const goals = items.filter((i): i is Goal => i.t === "goal");
-  // Drag a goal's line onto another to put it above or below it. Deleting is in the goal itself (tap the eye).
+  // Drag a goal onto another to put it before or after it (goals sit in rows, as in a list). Deleting is in the goal itself (tap the eye).
   const dropGoal = useDrop("goals", {
     accept: (p, id) => p.kind === "goal" && p.id !== id,
-    where: (_, __, at) => placeOn(at, "y", false),
+    where: (_, __, at) => placeOn(at, "x", false),
     drop: (p, id, at) =>
       p.kind === "goal" &&
-      moveGoalItem(lists, p.id, id, placeOn(at, "y", false)),
+      moveGoalItem(lists, p.id, id, placeOn(at, "x", false)),
   });
   const dnd = (g: Goal) => ({
     ...draggable({ kind: "goal", id: g.id }, g.title),
@@ -403,23 +403,25 @@ export function Goals({ onOpen, ai }: { onOpen: (listId: string) => void; ai: bo
       )}
       {!goals.length && <GoalStart onPick={(p) => setMaking(p)} onBrowse={() => setPicking(true)} />}
       {groups.map(({ id, name, goals }) => (
-        <section key={id} className={s.goalGroup}>
-          {groups.length > 1 && (
-            <h2 className={s.goalGroupTitle}>
-              {id ? (
-                // The list, as a sticker in its own colour and icon (like the sidebar): click to open it.
-                <button
-                  className={`sticker ${s.goalGroupHead}`}
-                  style={{ "--fill": listColor(id) } as React.CSSProperties}
-                  onClick={() => onOpen(id)}
-                  data-tip={`Open ${name}`}
-                >
-                  <ListIcon id={id} name={name} icon={all.find((l) => l.id === id)?.icon} /> {name}
-                </button>
-              ) : (
-                <span className={s.sideHead}>{name}</span>
-              )}
+        // A list's goals sit on one sticky note in the list's colour, headed by its icon and name, so it's plain
+        // which list they belong to. Goals in no list stay loose under a plain heading.
+        <section
+          key={id}
+          className={id ? `sticker ${s.goalGroup} ${s.goalNote}` : s.goalGroup}
+          style={id ? ({ "--fill": listColor(id) } as React.CSSProperties) : undefined}
+        >
+          {id ? (
+            <h2 className={s.goalNoteHead}>
+              <button onClick={() => onOpen(id)} data-tip={`Open ${name}`}>
+                <ListIcon id={id} name={name} icon={all.find((l) => l.id === id)?.icon} size={20} /> {name}
+              </button>
             </h2>
+          ) : (
+            groups.length > 1 && (
+              <h2 className={s.goalGroupTitle}>
+                <span className={s.sideHead}>{name}</span>
+              </h2>
+            )
           )}
           {/* One line per goal, on every screen: tap to log, the eye for the whole card. */}
           <ListGoals list={all.find((l) => l.id === id) ?? all[0]} only={goals} here dnd={dnd} />

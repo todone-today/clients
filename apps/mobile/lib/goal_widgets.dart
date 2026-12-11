@@ -188,23 +188,52 @@ class GoalsPage extends StatelessWidget {
                   ],
                 ),
               ),
-            for (final (id, name, icon, gs) in groups) ...[
-              if (groups.length > 1 || id.isNotEmpty)
-                InkWell(
-                  onTap: id.isEmpty ? null : () => onOpenList(id),
-                  child: iconHead(
-                    context,
-                    id.isEmpty
-                        ? LucideIcons.circleDashed
-                        : listIcon(id, name, icon),
-                    name.toUpperCase(),
+            // A list's goals sit on one sticky note in the list's colour, headed by its icon and name, so it's
+            // plain which list they belong to. Goals in no list stay loose under a plain heading.
+            for (final (id, name, icon, gs) in groups)
+              if (id.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 18),
+                  child: Sticker(
+                    fill: listColor(id),
+                    padding: const EdgeInsets.fromLTRB(12, 4, 4, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        InkWell(
+                          onTap: () => onOpenList(id),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 48),
+                            child: Row(
+                              children: [
+                                Icon(listIcon(id, name, icon),
+                                    size: 20, color: Fill.black),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    name.toUpperCase(),
+                                    overflow: TextOverflow.ellipsis,
+                                    style: label(size: 16, color: Fill.black),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        for (final g in gs)
+                          GoalRow(store: store, goal: g, onOpenList: onOpenList),
+                      ],
+                    ),
                   ),
                 )
-              else
-                const SizedBox(height: 16),
-              for (final g in gs)
-                GoalRow(store: store, goal: g, onOpenList: onOpenList),
-            ],
+              else ...[
+                if (groups.length > 1)
+                  iconHead(context, LucideIcons.circleDashed, name.toUpperCase())
+                else
+                  const SizedBox(height: 16),
+                for (final g in gs)
+                  GoalRow(store: store, goal: g, onOpenList: onOpenList),
+              ],
             if (achieved.isNotEmpty)
               Theme(
                 data: Theme.of(context)

@@ -5163,18 +5163,45 @@ input.stick[data-custom][aria-invalid="true"] {
 .goalGroupTitle .sideHead {
   display: block;
 }
-/* Which list these goals are in: the list as a sticker, its own colour and icon. */
-.goalGroupHead {
+/* A list's goals on one sticky note in the list's colour, its icon and name on top; inside, the goals sit in rows
+   just as they do in the list. */
+.goalNote {
+  max-width: 48rem;
+  padding: 1rem 1.1rem 1.15rem;
+  border-radius: var(--radius, 0.75rem);
+  rotate: -0.4deg;
+}
+.goalNote:nth-of-type(even) {
+  rotate: 0.4deg;
+}
+.goalGroup.goalNote + .goalGroup {
+  margin-top: 1.5rem;
+}
+.goalNoteHead {
+  margin: 0 0 0.8rem;
+}
+.goalNoteHead button {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.45rem 0.85rem;
-  font: 800 1.05rem/1.1 var(--sans);
+  gap: 0.55rem;
+  min-height: 44px;
+  padding: 0 0.2rem;
+  font: 800 1.15rem/1.1 var(--sans);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
   color: var(--black);
-  rotate: -1deg;
+  background: none;
+  border: 0;
+  cursor: pointer;
 }
-.goalGroupHead:hover {
-  rotate: 0deg;
+.goalNoteHead button:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .goalNote {
+    rotate: none;
+  }
 }
 .logBox {
   display: flex;
@@ -9747,7 +9774,6 @@ input.askRowTitle:focus-visible {
 /* List names read in capitals wherever they show, however they were typed. */
 .listBtn .label,
 .dockList,
-.goalGroupHead,
 .goalListChip,
 .menu > span {
   text-transform: uppercase;
@@ -11537,33 +11563,12 @@ input.askRowTitle:focus-visible {
 }
 .sortButtons button:not([data-for="done"]) span { border-color: var(--ink); }
 
-/* Goals page (Goals.tsx): one line per goal on every screen, like the phone app. Lines run down the page, not across,
-   each as wide as the column allows, so names and the bar have room. */
-.goalGroup .listGoals,
-.goalsReached .listGoals {
-  flex-direction: column;
-  flex-wrap: nowrap;
-  max-width: 46rem;
-}
-.goalGroup .goalPillBox,
-.goalsReached .goalPillBox {
-  width: 100%;
-}
-.goalGroup .goalPill b,
-.goalsReached .goalPill b {
-  flex: 1;
-  max-width: none;
-}
-.goalGroup .goalPillBar,
-.goalsReached .goalPillBar {
-  width: clamp(2.5rem, 18%, 8rem);
-}
-/* Dragging a goal's line: the line it would land next to shows above or below. */
+/* Dragging a goal: where it would land shows as a bar before or after the goal it's over. */
 .goalPillBox[data-over="before"] {
-  box-shadow: 0 -5px 0 var(--ink);
+  box-shadow: -5px 0 0 var(--ink);
 }
 .goalPillBox[data-over="after"] {
-  box-shadow: 0 5px 0 var(--ink);
+  box-shadow: 5px 0 0 var(--ink);
 }
 .goalsReached {
   margin-top: 1.5rem;
