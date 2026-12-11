@@ -5,7 +5,7 @@ import { Status } from "./Status";
 
 export const metadata: Metadata = {
   title: "Status",
-  description: "Is todone up?",
+  description: "Is todone working right now? Live status of sign-in, sync and the apps.",
   alternates: { canonical: "/status" },
 };
 

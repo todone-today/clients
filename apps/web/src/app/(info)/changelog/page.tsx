@@ -3,7 +3,7 @@ import s from "../../(legal)/legal.module.css";
 
 export const metadata: Metadata = {
   title: "Changelog",
-  description: "What's new in todone.",
+  description: "Every update to todone, the encrypted sticky-note to-do app: new features and fixes, newest first.",
   alternates: { canonical: "/changelog" },
 };
 

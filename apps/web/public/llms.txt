@@ -1,0 +1,33 @@
+# todone
+
+> todone is a calm to-do app: lists of tasks as sticky notes, a calendar, goals and rewards. Your lists are end-to-end encrypted (only your password opens them), and it works offline. Website: https://todone.today
+
+## What it does
+
+- Sticky-note lists you drag and drop, with steps (subtasks), due dates and times, priority, estimates and repeats
+- A day, week, month and year calendar; share a calendar by link or subscribe to it
+- Goals (a number to reach, a daily amount, a habit or milestones) that fill up as you tick tasks
+- Rewards: finished tasks earn XP you spend on treats you choose
+- Ask todone: type or say your day in any language, including Hinglish, and it becomes tasks
+- Brainstorm for loose ideas; Import with AI for messy notes
+- Teams and households: shared workspaces and invitations
+- Connects to Google Calendar, Notion, Discord, a calendar feed, and Markdown files for Obsidian (Obsidian Tasks format)
+- Reminders on your phone; export your data any time
+
+## Privacy
+
+- End-to-end encrypted: tasks are locked on your device with your password before they are stored; todone can't read them
+- Works offline and syncs when you're back online
+
+## Where it runs
+
+- Web: https://app.todone.today, installable on phones and computers
+- Android app (coming to Google Play); Apple apps planned
+
+## Pages
+
+- [Guide](https://todone.today/docs): how todone works
+- [Get the app](https://todone.today/install): install on phone or computer
+- [Changelog](https://todone.today/changelog): what's new
+- [Pricing](https://todone.today/#pricing): a free plan and Plus
+- [Privacy Policy](https://todone.today/privacy)
